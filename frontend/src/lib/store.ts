@@ -1,0 +1,158 @@
+/** Session state. The async logic that drives it lives in director.ts. */
+import { create } from 'zustand';
+import { pickAvatarIds } from '../components/avatars';
+import type {
+  Answer,
+  Checkin,
+  Followup,
+  Option,
+  Persona,
+  Phase,
+  Tone,
+  Verdict,
+  Wave,
+} from './types';
+
+export type View = 'intake' | 'assembling' | 'intros' | 'council' | 'debate' | 'verdict';
+export type SlotStatus = 'pending' | 'streaming' | 'ready' | 'failed';
+export type Engine = 'unknown' | 'mock' | 'pro' | 'flash' | 'text';
+export type CheckinState = 'idle' | 'loading' | 'asking' | 'submitting' | 'answered' | 'skipped';
+
+/** One speaking turn in the debate plan. Slots are generated ahead of the reveal cursor. */
+export interface Slot {
+  id: string;
+  phase: Phase;
+  speakerId: string | null;
+  targetId: string | null;
+  text: string;
+  quote: string | null;
+  tone: Tone;
+  status: SlotStatus;
+  wave: Wave | null;
+  error: string | null;
+  /** Bumped whenever generation restarts, so stale stream events are ignored. */
+  token: number;
+}
+
+export interface SessionState {
+  view: View;
+  dilemma: string;
+  title: string;
+  options: Option[];
+  personas: Persona[];
+  avatarIds: Record<string, string>;
+  baseline: Wave | null;
+
+  seated: number;
+  assemblyStatus: string;
+  assemblySkip: boolean;
+
+  introIndex: number;
+  introAuto: boolean;
+
+  slots: Slot[];
+  /** Index of the turn on screen; -1 before the first turn. */
+  reveal: number;
+  checkin: Checkin | null;
+  checkinState: CheckinState;
+  answer: Answer | null;
+  ack: { turn: import('./types').Turn; wave: Wave } | null;
+  verdict: Verdict | null;
+  verdictState: 'idle' | 'loading' | 'ready' | 'failed';
+  followups: Followup[];
+  followupBusy: boolean;
+  checkedSteps: Record<number, boolean>;
+
+  autoPlay: boolean;
+  voiceOn: boolean;
+  engine: Engine;
+  speakingId: string | null;
+  /** Speech clip state per turn/intro id. */
+  audioStatus: Record<string, 'loading' | 'ready' | 'failed'>;
+
+  busy: boolean;
+  error: string | null;
+  traceFor: string | null;
+
+  set: (patch: Partial<SessionState>) => void;
+  patchSlot: (index: number, patch: Partial<Slot>) => void;
+  setAudio: (key: string, status: 'loading' | 'ready' | 'failed') => void;
+  reset: () => void;
+}
+
+const fresh = () =>
+  ({
+    view: 'intake' as View,
+    dilemma: '',
+    title: '',
+    options: [] as Option[],
+    personas: [] as Persona[],
+    avatarIds: {},
+    baseline: null as Wave | null,
+    seated: 0,
+    assemblyStatus: 'Reading your dilemma…',
+    assemblySkip: false,
+    introIndex: 0,
+    introAuto: false,
+    slots: [] as Slot[],
+    reveal: -1,
+    checkin: null as Checkin | null,
+    checkinState: 'idle' as CheckinState,
+    answer: null as Answer | null,
+    ack: null,
+    verdict: null as Verdict | null,
+    verdictState: 'idle' as const,
+    followups: [] as Followup[],
+    followupBusy: false,
+    checkedSteps: {},
+    busy: false,
+    error: null as string | null,
+    traceFor: null as string | null,
+  }) satisfies Partial<SessionState>;
+
+export const useSession = create<SessionState>()((set, get) => ({
+  ...fresh(),
+  autoPlay: false,
+  voiceOn: false,
+  engine: 'unknown' as Engine,
+  speakingId: null,
+  audioStatus: {},
+
+  set: (patch) => set(patch),
+  patchSlot: (index, patch) => {
+    const slot = get().slots[index];
+    if (!slot) return;
+    const slots = get().slots.slice();
+    slots[index] = { ...slot, ...patch };
+    set({ slots });
+  },
+  setAudio: (key, status) => set({ audioStatus: { ...get().audioStatus, [key]: status } }),
+  reset: () => set({ ...fresh(), autoPlay: false, speakingId: null, audioStatus: {} }),
+}));
+
+export const makeSlot = (id: string, phase: Phase, speakerId: string | null = null): Slot => ({
+  id,
+  phase,
+  speakerId,
+  targetId: null,
+  text: '',
+  quote: null,
+  tone: 'neutral',
+  status: 'pending',
+  wave: null,
+  error: null,
+  token: 0,
+});
+
+/** Choose avatars for a freshly assembled or grown roster, never repeating within a session. */
+export function assignAvatars(personas: Persona[], existing: Record<string, string>): Record<string, string> {
+  const used = new Set(Object.values(existing));
+  const pool = pickAvatarIds(14, 20261225);
+  const free = pool.filter((id) => !used.has(id));
+  const out = { ...existing };
+  let next = 0;
+  for (const persona of personas) {
+    if (!out[persona.id]) out[persona.id] = free[next++ % free.length] ?? pool[next++ % pool.length];
+  }
+  return out;
+}

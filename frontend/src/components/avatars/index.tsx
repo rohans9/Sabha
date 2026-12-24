@@ -10,8 +10,9 @@ import { useId } from 'react';
 import type { JSX } from 'react';
 import { AVATARS, avatarArt } from './catalog';
 
-export type { AvatarSpec } from './catalog';
 import type { AvatarSpec } from './catalog';
+
+export type { AvatarSpec } from './catalog';
 
 export { AVATARS };
 

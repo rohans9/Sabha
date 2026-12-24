@@ -47,8 +47,8 @@ def clean_turn_text(raw: str, speaker_name: str) -> str:
     """What the model said, minus the decoration it sometimes adds."""
     text = (raw or "").strip()
     text = re.sub(r"^```[a-z]*\s*|\s*```$", "", text).strip()
-    if speaker_name and text.lower().startswith(speaker_name.lower() + ":"):
-        text = text[len(speaker_name) + 1 :].strip()
+    if speaker_name:  # both "Name:" and a vocative "Name," happen
+        text = re.sub(rf"^{re.escape(speaker_name)}\s*[:,—-]\s*", "", text, flags=re.IGNORECASE).strip()
     text = re.sub(r"^(\*[^*\n]{1,30}\*[:\s-]*)+", "", text)  # *sighs*:
     text = text.replace("*", "").replace("`", "")
     text = re.sub(r"</?[A-Za-z]{1,12}>", "", text)
@@ -169,7 +169,7 @@ def speaker_system(persona: Persona) -> str:
 Who you are: {role_phrase(persona.role)}.
 What you care about most in this decision: {persona.priority}.
 What would change your mind: {persona.change_condition}. Keep this to yourself as your private test of the arguments; never state it as a rule.
-Speak in first person, out loud, to the person and to the other members: like a real person with a stake in this — warm, direct, specific, and letting some feeling show. When answering someone, never open with "I hear you" or by paraphrasing what they said; address them by name and go straight into your own point. Never quote numbers, percentages or probabilities for anyone's position. Plain text only — no lists, no headings, no stage directions, and no quotation marks around what you say. Never speak for anyone else and never deliver a verdict for the whole table."""
+Speak in first person, out loud, to the person and to the other members: like a real person with a stake in this — warm, direct, specific, and letting some feeling show. When answering a specific member, never open with "I hear you" or by paraphrasing what they said; address them by name and go straight into your own point. Only ever name people who are actually at this table — never invent names. Never quote numbers, percentages or probabilities for anyone's position. Plain text only — no lists, no headings, no stage directions, and no quotation marks around what you say. Never speak for anyone else and never deliver a verdict for the whole table."""
 
 
 def _decision_header(req: Context) -> str:
@@ -183,7 +183,7 @@ def opening_user(req: TurnRequest, persona: Persona, stance: str) -> str:
 The options on the table:
 {options_block(req.options)}
 
-You are giving your OPENING view. Nobody else has spoken and you have not heard anyone — this is your independent position.
+You are giving your OPENING view. Nobody else has spoken and you have not heard anyone — this is your independent position, so do not address anyone by name; speak to the whole table.
 Your instinct right now: {stance}. Be consistent with it, in your own words.
 In 2 to 4 sentences ({MAX_TURN_WORDS} words at most): say where you stand and why, grounded in what you care about, and name one concrete thing the others are likely to miss — a risk, a benefit, or a hidden cost. Let your own temperament set the register: some at this table are hopeful, some frustrated, some torn."""
 
