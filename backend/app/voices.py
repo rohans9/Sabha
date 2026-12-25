@@ -71,24 +71,65 @@ POOL: dict[str, list[tuple[str, str]]] = {
 KNOWN_VOICES: dict[str, str] = {vid: label for pool in POOL.values() for vid, label in pool}
 DEFAULT_VOICE = "simran_en_customer"
 
+# Bulbul speaker ids start with the speaker's name, and v4's catalog voices are
+# fixed-gender — so the pool can be cast to match each member's presentation.
+_SPEAKER_GENDER: dict[str, str] = {
+    "aparna": "female",
+    "simran": "female",
+    "ishita": "female",
+    "chandrika": "female",
+    "neha": "female",
+    "sanchita": "female",
+    "payal": "female",
+    "shabana": "female",
+    "shubh": "male",
+    "kalpit": "male",
+    "varun": "male",
+    "nachiket": "male",
+    "ashwin": "male",
+    "ojas": "male",
+    "girish": "male",
+    "dev": "male",
+    "rustom": "male",
+}
+VOICE_GENDER: dict[str, str] = {
+    vid: gender
+    for pool in POOL.values()
+    for vid, _ in pool
+    for gender in [_SPEAKER_GENDER.get(vid.split("_")[0], "")]
+}
+FEMALE_VOICES = [vid for vid, g in VOICE_GENDER.items() if g == "female"]
+MALE_VOICES = [vid for vid, g in VOICE_GENDER.items() if g == "male"]
+
 
 def known_or_default(voice_id: str) -> str:
     return voice_id if voice_id in KNOWN_VOICES else DEFAULT_VOICE
 
 
+def _first_free(candidates: Iterable[str], taken: set[str]) -> str | None:
+    return next((vid for vid in candidates if vid not in taken), None)
+
+
 def assign_voices(drafts: Iterable[PersonaDraft], used: Iterable[str] = ()) -> list[Voice]:
-    """One distinct voice per member, matching each member's temperament."""
+    """One distinct voice per member, matching temperament and presentation."""
     taken = {v for v in used if v in KNOWN_VOICES}
     out: list[Voice] = []
     for draft in drafts:
         archetype = draft.voice_archetype if draft.voice_archetype in POOL else "clear_professional"
-        pick = next(((vid, label) for vid, label in POOL[archetype] if vid not in taken), None)
-        if pick is None:  # archetype exhausted → any free voice in the pool
-            pick = next(((vid, label) for pool in POOL.values() for vid, label in pool if vid not in taken), None)
+        gender = (draft.gender or "").strip().lower()
+        gender_pool = [vid for vid, g in VOICE_GENDER.items() if g == gender]
+        # Order of preference: this archetype, then this gender, then anything free.
+        pick = (
+            _first_free((vid for vid, _ in POOL[archetype] if VOICE_GENDER.get(vid) == gender), taken)
+            or _first_free(gender_pool, taken)
+            or _first_free((vid for vid, _ in POOL[archetype]), taken)
+            or _first_free(VOICE_GENDER, taken)
+        )
         if pick is None:  # more members than voices; reuse the archetype's first
             pick = POOL[archetype][0]
-        taken.add(pick[0])
-        out.append(Voice(id=pick[0], label=pick[1], archetype=archetype))
+        taken.add(pick)
+        label = next(lbl for pool in POOL.values() for vid, lbl in pool if vid == pick)
+        out.append(Voice(id=pick, label=label, archetype=archetype))
     return out
 
 

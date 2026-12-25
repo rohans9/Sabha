@@ -1,6 +1,6 @@
 /** Session state. The async logic that drives it lives in director.ts. */
 import { create } from 'zustand';
-import { pickAvatarIds } from '../components/avatars';
+import { AVATARS, pickAvatarIds } from '../components/avatars';
 import type {
   Answer,
   Checkin,
@@ -151,15 +151,22 @@ export const makeSlot = (id: string, phase: Phase, speakerId: string | null = nu
   token: 0,
 });
 
-/** Choose avatars for a freshly assembled or grown roster, never repeating within a session. */
+/** Choose avatars for a freshly assembled or grown roster, never repeating within a session
+ * and always matching each member's presentation, so names, faces and voices agree. */
 export function assignAvatars(personas: Persona[], existing: Record<string, string>): Record<string, string> {
   const used = new Set(Object.values(existing));
   const pool = pickAvatarIds(14, 20261225);
-  const free = pool.filter((id) => !used.has(id));
+  const byGender = (g: string) => (g ? pool.filter((id) => AVATARS.find((a) => a.id === id)?.gender === g) : pool);
   const out = { ...existing };
-  let next = 0;
+  const nextFrom = (candidates: string[]): string => {
+    const free = candidates.filter((id) => !used.has(id));
+    const fallback = pool.filter((id) => !used.has(id));
+    const pick = free[0] ?? fallback[0] ?? pool[0];
+    used.add(pick);
+    return pick;
+  };
   for (const persona of personas) {
-    if (!out[persona.id]) out[persona.id] = free[next++ % free.length] ?? pool[next++ % pool.length];
+    if (!out[persona.id]) out[persona.id] = nextFrom(byGender(persona.gender ?? ''));
   }
   return out;
 }

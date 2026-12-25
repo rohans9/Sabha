@@ -133,10 +133,11 @@ title — the dilemma restated as one short question, at most 12 words.
 
 options — the 2 or 3 mutually exclusive courses of action on the table, ordered from the boldest change to the safest path. `label` is 2–4 words a person would actually say ("Move permanently", "Explore first for 2 years"). `short` is ONE word for meters ("Move", "Explore", "Stay"). Use the ids "o1", "o2", "o3" in order. When there are three, the middle one must be the staged or hedged path.
 
-personas — exactly 5 fictional members (4 is acceptable; never fewer than 3 and never more than 7) whose priorities genuinely conflict, so they disagree with each other for real reasons.
+personas — between 3 and 7 fictional members. Choose the table size from THIS dilemma: an intimate, personal dilemma suits 3 or 4 members; a tangled, many-sided dilemma earns 6 or 7. Never default to 5 out of habit. Their priorities must genuinely conflict, so they disagree with each other for real reasons.
 - Build the table from people who have a real stake in, or direct experience with, THIS kind of decision: someone who made this choice and lived with it, someone who chose differently, a person close to the decider who would be affected, a professional who sees the consequences, and so on. Pick the ones that fit this dilemma; never unrelated professions.
 - At least one member leans toward the boldest option, at least one defends the safest, and at least one favors the middle path. No two members may share the same priority.
 - name: a plausible first name only. Vary the names so the table reads as diverse where that is natural.
+- gender: "female" or "male" — how the person presents; used only to cast their voice and portrait, so it must fit their name.
 - role: 2–6 words naming the lived experience or expertise that gives them standing ("Moved abroad, five years in").
 - priority: the ONE thing they care about most here, at most 14 words.
 - change_condition: a fact about the person's OWN situation that would change their mind — something the person could reveal, find out, or test ("You already speak the language at a working level"). It must be something that can be true or false for this person. Never a condition on how another country or the world would have to change.

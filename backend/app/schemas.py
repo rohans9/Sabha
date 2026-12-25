@@ -39,6 +39,7 @@ class Persona(BaseModel):
     priority: str
     change_condition: str
     intro: str
+    gender: str = ""  # "female" | "male" — casts the portrait and the voice
     voice: Voice
     lean_option: Optional[str] = None  # option id this member opens leaning toward
 
@@ -89,6 +90,7 @@ class PersonaDraft(BaseModel):
     priority: str
     change_condition: str
     intro: str = ""
+    gender: str = ""  # "female" | "male"
     voice_archetype: VoiceArchetype = "clear_professional"
     lean: str = ""  # "A" | "B" | "C": the option they open leaning toward
 

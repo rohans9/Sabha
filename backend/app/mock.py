@@ -124,6 +124,12 @@ def _lower(text: str) -> str:
 # ---------------------------------------------------------------------------
 # Roster
 # ---------------------------------------------------------------------------
+MOCK_GENDER: dict[str, str] = {
+    "Arjun": "male", "Haruka": "female", "Meera": "female", "Vikram": "male", "Kavya": "female",
+    "Nikhil": "male", "Divya": "female", "Ibrahim": "male", "Tara": "female",
+}
+
+
 def _roster_for(dilemma: str) -> dict[str, Any]:
     text = dilemma.lower()
     roster = next((r for r in ROSTERS if any(k in text for k in r["keys"])), ROSTERS[-1])
@@ -134,9 +140,13 @@ async def assemble(dilemma: str) -> tuple[str, list[Option], list[Persona]]:
     await _pause(2400)
     roster = _roster_for(dilemma)
     options = normalize_options([Option(id=f"o{i + 1}", label=lbl, short=short) for i, (lbl, short) in enumerate(roster["options"])])
+    people = list(roster["personas"])
+    # Vary the table size with the dilemma, like the live path does: 3 to all.
+    count = 3 + int(hashlib.sha1(dilemma.encode()).hexdigest()[:6], 16) % max(1, len(people) - 2)
+    people = people[:count]
     drafts = [
-        PersonaDraft(name=n, role=r, priority=p, change_condition=c, intro=intro, voice_archetype=a)  # type: ignore[arg-type]
-        for n, r, p, c, intro, a in roster["personas"]
+        PersonaDraft(name=n, role=r, priority=p, change_condition=c, intro=intro, gender=MOCK_GENDER.get(n, ""), voice_archetype=a)  # type: ignore[arg-type]
+        for n, r, p, c, intro, a in people
     ]
     return roster["title"], options, finish_roster(drafts)
 
@@ -144,12 +154,12 @@ async def assemble(dilemma: str) -> tuple[str, list[Option], list[Persona]]:
 async def suggest(dilemma: str, personas: list[Persona], options: list[Option], used_voice_ids: list[str]) -> list[PersonaDraft]:
     await _pause(1400)
     pool = [
-        ("Rhea", "Risk analyst who has seen failures", "The hidden costs that show up in year two", "A credible account of what failure looks like", "I'm Rhea — I study the cases that didn't work.", "assertive"),
-        ("Farhan", "Optimistic operator", "The upside everyone else is discounting", "A first step that costs almost nothing", "Hi, I'm Farhan. I'll defend the version of you that tries.", "energetic"),
-        ("Lakshmi", "Close friend who knows you best", "Whether you would actually be happy", "Honesty about what you want, not what impresses others", "I'm Lakshmi. I've known you too long to let you fool yourself.", "warm_guide"),
+        ("Rhea", "Risk analyst who has seen failures", "The hidden costs that show up in year two", "A credible account of what failure looks like", "I'm Rhea — I study the cases that didn't work.", "female", "assertive"),
+        ("Farhan", "Optimistic operator", "The upside everyone else is discounting", "A first step that costs almost nothing", "Hi, I'm Farhan. I'll defend the version of you that tries.", "male", "energetic"),
+        ("Lakshmi", "Close friend who knows you best", "Whether you would actually be happy", "Honesty about what you want, not what impresses others", "I'm Lakshmi. I've known you too long to let you fool yourself.", "female", "warm_guide"),
     ]
     taken = {p.name for p in personas}
-    drafts = [PersonaDraft(name=n, role=r, priority=p, change_condition=c, intro=intro, voice_archetype=a) for n, r, p, c, intro, a in pool]  # type: ignore[arg-type]
+    drafts = [PersonaDraft(name=n, role=r, priority=p, change_condition=c, intro=intro, gender=g, voice_archetype=a) for n, r, p, c, intro, g, a in pool]  # type: ignore[arg-type]
     return [d for d in drafts if d.name not in taken][:3]
 
 

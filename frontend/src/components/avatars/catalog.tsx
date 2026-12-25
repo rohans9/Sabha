@@ -51,6 +51,8 @@ import {
 export interface AvatarSpec {
   /** Stable id, "a01".."a14". */
   id: string;
+  /** How the portrait presents; used to cast members coherently. */
+  gender: 'male' | 'female';
   /** Short neutral visual description for alt text. */
   label: string;
 }
@@ -291,20 +293,20 @@ function AvatarA14(): JSX.Element {
 }
 
 export const AVATARS: AvatarSpec[] = [
-  { id: 'a01', label: 'Short hair, stubble, charcoal sweater' },
-  { id: 'a02', label: 'Ochre turban, beard, indigo kurta' },
-  { id: 'a03', label: 'Plum hijab, teal top' },
-  { id: 'a04', label: 'Long dark hair, sage blouse' },
-  { id: 'a05', label: 'Bun, rectangular glasses, indigo blazer' },
-  { id: 'a06', label: 'Tight curls, ochre shirt' },
-  { id: 'a07', label: 'Braids, moss top' },
-  { id: 'a08', label: 'Grey hair, round glasses, slate blazer' },
-  { id: 'a09', label: 'Side part, bindi, terracotta kurta' },
-  { id: 'a10', label: 'Buzz cut, beard, sage sweater' },
-  { id: 'a11', label: 'Wavy auburn hair, plum sweater' },
-  { id: 'a12', label: 'Shaved head, moustache, teal shirt' },
-  { id: 'a13', label: 'Teal-dyed hair, round glasses, moss top' },
-  { id: 'a14', label: 'Long hair, scarf, slate coat' },
+  { id: 'a01', gender: 'male', label: 'Short hair, stubble, charcoal sweater' },
+  { id: 'a02', gender: 'male', label: 'Ochre turban, beard, indigo kurta' },
+  { id: 'a03', gender: 'female', label: 'Plum hijab, teal top' },
+  { id: 'a04', gender: 'female', label: 'Long dark hair, sage blouse' },
+  { id: 'a05', gender: 'female', label: 'Bun, rectangular glasses, indigo blazer' },
+  { id: 'a06', gender: 'male', label: 'Tight curls, ochre shirt' },
+  { id: 'a07', gender: 'female', label: 'Braids, moss top' },
+  { id: 'a08', gender: 'male', label: 'Grey hair, round glasses, slate blazer' },
+  { id: 'a09', gender: 'female', label: 'Side part, bindi, terracotta kurta' },
+  { id: 'a10', gender: 'male', label: 'Buzz cut, beard, sage sweater' },
+  { id: 'a11', gender: 'female', label: 'Wavy auburn hair, plum sweater' },
+  { id: 'a12', gender: 'male', label: 'Shaved head, moustache, teal shirt' },
+  { id: 'a13', gender: 'female', label: 'Teal-dyed hair, round glasses, moss top' },
+  { id: 'a14', gender: 'female', label: 'Long hair, scarf, slate coat' },
 ];
 
 const ART_BY_ID: Record<string, () => JSX.Element> = {

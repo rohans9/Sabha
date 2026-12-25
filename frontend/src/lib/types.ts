@@ -22,6 +22,7 @@ export interface Persona {
   priority: string;
   change_condition: string;
   intro: string;
+  gender?: string;
   voice: Voice;
   lean_option?: string | null;
 }
@@ -71,6 +72,7 @@ export interface PersonaDraft {
   priority: string;
   change_condition: string;
   intro: string;
+  gender?: string;
   voice_archetype: string;
   lean?: string;
 }

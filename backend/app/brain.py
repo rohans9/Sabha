@@ -71,6 +71,7 @@ _PERSONA_ITEM = _obj(
         "priority": {"type": "string"},
         "change_condition": {"type": "string"},
         "intro": {"type": "string"},
+        "gender": {"type": "string", "enum": ["female", "male"]},
         "voice_archetype": {"type": "string", "enum": list(ARCHETYPES)},
         "lean": {"type": "string", "enum": ["A", "B", "C"]},
     }
@@ -208,6 +209,7 @@ def finish_roster(
         name = prompts.squash(draft.name, 24) or f"Member {i}"
         role = prompts.squash(draft.role, 48) or "A thoughtful friend"
         intro = prompts.squash(draft.intro, 200) or f"Hi, I'm {name}. I'll be bringing the {role.lower()} view to the table."
+        gender = draft.gender.strip().lower()
         out.append(
             Persona(
                 id=f"p{i}",
@@ -217,6 +219,7 @@ def finish_roster(
                 change_condition=prompts.squash(draft.change_condition, 140)
                 or "A clear plan that protects what matters most",
                 intro=intro,
+                gender=gender if gender in ("female", "male") else "",
                 voice=voice,
                 lean_option=lean_option,
             )
@@ -240,8 +243,6 @@ async def assemble(dilemma: str) -> tuple[str, list[Option], list[Persona]]:
         count = len(parsed.personas)
         if count < 3 or count > 7:
             raise ValueError(f"personas must contain between 3 and 7 entries (got {count})")
-        if count < 4 and attempts["n"] == 1:  # ask once for a fuller table, then accept it
-            raise ValueError(f"you returned only {count} personas; return exactly 5 (4 is acceptable)")
         if count >= len(parsed.options) and not _covers_every_option(parsed.personas, len(parsed.options)) and attempts["n"] == 1:
             raise ValueError("every option letter (A, B, C as applicable) must be the lean of at least one persona")
         if _is_placeholder(parsed.title, 4) or any(_is_placeholder(o.label) for o in parsed.options):
