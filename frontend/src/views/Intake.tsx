@@ -62,10 +62,7 @@ export function Intake() {
     <div className="intake-sky flex min-h-[calc(100dvh-3.5rem)] flex-col items-center px-4 pb-16 pt-10 sm:pt-16">
       <div className="animate-rise flex flex-col items-center text-center">
         <span className="font-deva text-[64px] font-semibold leading-none text-[color:var(--on-sky)] drop-shadow-sm sm:text-[76px]">सभा</span>
-        <p className="mt-3.5 text-[11.5px] font-medium uppercase tracking-[0.2em] text-[color:var(--on-sky)] opacity-75">
-          An AI council that shows its mind changing
-        </p>
-        <h1 className="mt-4 max-w-[620px] font-display text-[30px] font-semibold leading-tight text-[color:var(--on-sky)] drop-shadow-sm sm:text-[40px]">
+        <h1 className="mt-5 max-w-[620px] font-display text-[30px] font-semibold leading-tight text-[color:var(--on-sky)] drop-shadow-sm sm:text-[40px]">
           What are you torn between?
         </h1>
         <p className="mt-2.5 max-w-[480px] text-[14.5px] leading-relaxed text-[color:var(--on-sky)] opacity-85">
