@@ -20,7 +20,7 @@ And the task it gets done for you is the one people put off most: *deciding*.
 "I should really figure out whether to move / quit / ask" becomes a convened
 council, a heard argument, and a checklist of next steps you can act on today.
 
-![Intake — what are you torn between?](docs/screenshots/intake.png)
+![Intake — what are you torn between?](docs/screenshots/intake-dark.png)
 
 ## What makes it different
 
@@ -51,18 +51,18 @@ again.
 
 | The debate | The check-in answer lands |
 |---|---|
-| ![Debate with speaking arcs and shift pills](docs/screenshots/debate.png) | ![Re-score after the user's answer](docs/screenshots/answer.png) |
+| ![Debate with speaking arcs and shift pills](docs/screenshots/debate-dark.png) | ![Re-score after the user's answer](docs/screenshots/answer-dark.png) |
 
 | The council asks you | The verdict |
 |---|---|
-| ![Check-in question](docs/screenshots/checkin.png) | ![Verdict and trajectory](docs/screenshots/verdict.png) |
+| ![Check-in question](docs/screenshots/checkin-dark.png) | ![Verdict and trajectory](docs/screenshots/verdict-dark.png) |
 
 **6 · Every shift has a receipt.** Click any member — or any shift pill — to
 open their trace: what they care about, the private condition that would change
 their mind, where they stand now, and a chronological list of every shift
 linked to the line that caused it.
 
-![Trace drawer — why Tara moved](docs/screenshots/trace.png)
+![Trace drawer — why Meera holds her ground](docs/screenshots/trace-dark.png)
 
 ## Under the hood
 
