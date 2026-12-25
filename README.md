@@ -5,7 +5,7 @@ table, introduces itself in distinct voices, argues — replying *to each other*
 by name — and **visibly changes its mind**, with every shift traced to the
 exact argument that caused it.
 
-Built for the Sarvam Year-End Hackathon. Everything textual runs on
+Built for the **Sarvam Year-End Hackathon — Track 5**. Everything textual runs on
 **Sarvam 105B**, every judgement (stances, tones, the sentence being answered)
 on **Sarvam Prism**, speech-in on **Saaras**, speech-out on **Bulbul v4 Pro**
 (with automatic fallback to Bulbul Flash, then text-only).
