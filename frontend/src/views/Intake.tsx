@@ -1,6 +1,6 @@
 /** Intake: the sky, the सभा mark, and a frosted composer for the dilemma. */
 import { useRef, useState } from 'react';
-import { Mic, Square } from 'lucide-react';
+import { KeyRound, Mic, Square } from 'lucide-react';
 import { assemble, toText } from '../lib/director';
 import { player } from '../lib/audio';
 import { useSession } from '../lib/store';
@@ -22,6 +22,9 @@ export function Intake() {
   const dilemma = useSession((s) => s.dilemma);
   const engine = useSession((s) => s.engine);
   const busy = useSession((s) => s.busy);
+  const keyStatus = useSession((s) => s.keyStatus);
+  const setState = useSession((s) => s.set);
+  const keyNeeded = keyStatus === 'needed';
   const [text, setText] = useState(dilemma);
   const [recording, setRecording] = useState(false);
   const [busyMic, setBusyMic] = useState(false);
@@ -71,6 +74,17 @@ export function Intake() {
       </div>
 
       <div className="glass animate-rise mt-8 w-[min(640px,94vw)] rounded-3xl p-4 shadow-xl" style={{ animationDelay: '80ms' }}>
+        {keyNeeded && (
+          <div className="mb-3 flex items-center gap-2.5 rounded-xl border border-vermilion/40 bg-vermilion-soft/60 px-3 py-2.5">
+            <KeyRound size={15} className="shrink-0 text-vermilion-deep" />
+            <p className="flex-1 text-[12.5px] leading-snug text-ink">
+              This demo runs on <span className="font-semibold">your</span> Sarvam key — add it once, it stays in this browser and is never stored on the server.
+            </p>
+            <button onClick={() => setState({ keyPanel: true })} className="shrink-0 rounded-full bg-vermilion px-3 py-1.5 text-[12px] font-medium text-white hover:bg-vermilion-deep">
+              Add key
+            </button>
+          </div>
+        )}
         <TextArea
           rows={4}
           value={text}
@@ -112,11 +126,13 @@ export function Intake() {
       </div>
 
       <p className="mt-8 text-center text-[11.5px] text-subtle" data-engine-line>
-        {engine === 'mock'
-          ? 'Demo mode — the full flow with a scripted council, no credits spent.'
-          : engine === 'pro' || engine === 'flash'
-            ? 'Live on Sarvam: 105B reasons · Prism scores · Bulbul v4 speaks · Saaras listens.'
-            : 'Starting the council engine…'}
+        {keyNeeded
+          ? 'Bring your own Sarvam key — the council runs on it, in your browser only.'
+          : engine === 'mock'
+            ? 'Demo mode — the full flow with a scripted council, no credits spent.'
+            : engine === 'pro' || engine === 'flash'
+              ? 'Live on Sarvam: 105B reasons · Prism scores · Bulbul v4 speaks · Saaras listens.'
+              : 'Starting the council engine…'}
       </p>
     </div>
   );

@@ -35,23 +35,25 @@ log = logging.getLogger("sabha.api")
 
 
 def _impl():
-    """The live brain, the offline mock, or a clear error when no key is configured."""
+    """The live brain, the offline mock, or a clear ask for the visitor's key."""
     if settings.mock:
         return mock
-    if not settings.has_key:
-        raise HTTPException(
-            status_code=500,
-            detail="SARVAM_API_KEY is not set on the server. Add it to backend/.env and restart.",
-        )
-    return brain
+    if settings.has_key or sarvam.client_key():
+        return brain
+    raise HTTPException(
+        status_code=401,
+        detail="This demo runs on your own Sarvam key. Click the key button (top right), paste a key from indus.sarvam.ai, and it stays in your browser.",
+    )
 
 
 def public_error(exc: SarvamError) -> dict[str, str]:
     """Translate Sarvam's status codes into something a person can act on."""
-    if exc.status == 402:
-        return {"code": "insufficient_credits", "message": "Your Sarvam credits are used up. Top up at indus.sarvam.ai/billing, then try again."}
     if exc.status in (401, 403):
+        if sarvam.auth_is_client():
+            return {"code": "key_rejected", "message": "Sarvam rejected your API key. Open the key panel (top right) and check it."}
         return {"code": "server_key_invalid", "message": "The server's Sarvam API key is missing or not valid. Check SARVAM_API_KEY in backend/.env."}
+    if exc.status == 402:
+        return {"code": "insufficient_credits", "message": "The Sarvam key in use is out of credits. Top up at indus.sarvam.ai/billing, then try again."}
     if exc.status == 404:
         return {"code": "model_unavailable", "message": f"Sarvam could not find the {exc.service} model: {exc.message}"}
     if exc.status == 429:
@@ -105,8 +107,10 @@ _engine_gate = EngineGate()
 
 
 def _engine_chain() -> list[str]:
+    # A visitor's key has unknown access, so always offer them the preferred engine.
+    preferred_ok = bool(sarvam.client_key()) or _engine_gate.available()
     chain = []
-    if settings.tts_preferred != settings.tts_fallback and _engine_gate.available():
+    if settings.tts_preferred != settings.tts_fallback and preferred_ok:
         chain.append(settings.tts_preferred)
     chain.append(settings.tts_fallback)
     return chain
@@ -121,28 +125,43 @@ _health_cache: tuple[float, dict[str, Any]] | None = None
 @router.get("/health")
 async def health() -> dict[str, Any]:
     """Tiny live calls against each model, so key, credits and v4 Pro access are
-    confirmed in one click. Cached for a minute so page reloads stay free."""
+    confirmed in one click. Cached for a minute so page reloads stay free;
+    requests carrying a visitor's own key skip the cache so validation is honest."""
     global _health_cache
+    client_key = sarvam.client_key()
     if settings.mock:
         return {"mock": True, "has_key": settings.has_key, "services": await mock.health(), "tts_preferred": "mock"}
-    if not settings.has_key:
-        return {"mock": False, "has_key": False, "services": {}, "tts_preferred": settings.tts_preferred, "error": "SARVAM_API_KEY is not set"}
-    if _health_cache and time.time() - _health_cache[0] < 60:
+    if not settings.has_key and not client_key:
+        return {
+            "mock": False,
+            "has_key": False,
+            "client_key": False,
+            "needs_key": True,
+            "services": {},
+            "tts_preferred": settings.tts_preferred,
+        }
+    if not client_key and _health_cache and time.time() - _health_cache[0] < 60:
         return _health_cache[1]
     services = await sarvam.health()
-    preferred = services["tts_preferred"]
-    if not preferred["ok"]:
-        not_enabled = preferred["note"].startswith("pro_not_enabled")
-        _engine_gate.trip(SarvamError("tts", 422, "", "") if not_enabled else None, preferred["note"])
+    # The engine gate describes what the *server's* key can do; a visitor's
+    # rejected key must not silence v4 Pro for everyone else.
+    if not client_key:
+        preferred = services["tts_preferred"]
+        if not preferred["ok"]:
+            not_enabled = preferred["note"].startswith("pro_not_enabled")
+            _engine_gate.trip(SarvamError("tts", 422, "", "") if not_enabled else None, preferred["note"])
     result = {
         "mock": False,
-        "has_key": True,
+        "has_key": settings.has_key,
+        "client_key": bool(client_key),
+        "needs_key": False,
         "services": services,
         "tts_preferred": settings.tts_preferred,
         "engine": _engine_chain()[0],
         "engine_note": _engine_gate.reason,
     }
-    _health_cache = (time.time(), result)
+    if not client_key:
+        _health_cache = (time.time(), result)
     return result
 
 
@@ -273,7 +292,8 @@ async def tts(req: TTSRequest) -> Response:
             parts = await asyncio.gather(*(sarvam.tts(script, voice, model, attempts=1 if is_pro else 2) for script in scripts))
         except SarvamError as exc:
             last = exc
-            if is_pro:
+            # Only the server's own key teaches the gate anything lasting.
+            if is_pro and sarvam.client_key() is None:
                 _engine_gate.trip(exc)
             continue
         audio, kind = voices.join_audio(parts)

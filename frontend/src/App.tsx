@@ -1,6 +1,7 @@
 /** Sabha — an AI council that shows its mind changing. */
 import { useEffect } from 'react';
 import { Header } from './components/Header';
+import { KeyPanel } from './components/KeyPanel';
 import { ErrorToast, TraceDrawer } from './components/TraceDrawer';
 import { api } from './lib/api';
 import { useSession, type Engine } from './lib/store';
@@ -30,14 +31,29 @@ export default function App() {
       .health()
       .then((health) => {
         if (cancelled) return;
+        const setState = useSession.getState().set;
         let engine: Engine = 'unknown';
-        if (health.mock) engine = 'mock';
-        else if (health.services?.tts_preferred?.ok) engine = 'pro';
+        if (health.mock) {
+          engine = 'mock';
+          setState({ engine, keyStatus: 'unknown' });
+          return;
+        }
+        if (health.needs_key) {
+          setState({ keyStatus: 'needed' });
+          return;
+        }
+        if (health.services?.tts_preferred?.ok) engine = 'pro';
         else if (health.services?.tts_flash?.ok) engine = 'flash';
         else engine = 'text';
-        useSession.getState().set({ engine });
-        if (!health.mock && health.has_key === false) {
-          useSession.getState().set({ error: 'The server has no Sarvam API key. Add SARVAM_API_KEY to backend/.env, or run with SABHA_MOCK=1 for the demo.' });
+        setState({
+          engine,
+          keyStatus: health.client_key ? (health.services?.llm?.ok ? 'valid' : 'invalid') : 'valid',
+        });
+        if (health.client_key && health.services?.llm?.ok === false) {
+          setState({ error: 'Sarvam rejected your API key. Open the key panel (top right) and check it.' });
+        }
+        if (!health.client_key && health.has_key === false) {
+          setState({ error: 'The server has no Sarvam API key. Add yours with the key button (top right).' });
         }
       })
       .catch(() => {
@@ -57,6 +73,7 @@ export default function App() {
         <Current />
       </main>
       <TraceDrawer />
+      <KeyPanel />
       <ErrorToast />
     </div>
   );

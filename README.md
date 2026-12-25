@@ -112,6 +112,32 @@ a scripted council drives the entire flow offline.
 **Demo from one process:** `npm run build` in `frontend/`, then just run
 uvicorn — it serves the built app at `http://127.0.0.1:8000`.
 
+### Deploy it free (bring your own key)
+
+The public demo runs with **no key on the server**. Visitors click the key
+button, paste their own Sarvam key once, and it stays in *their* browser — it
+is sent along with each request and never stored or logged server-side.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/docs/deploy-to-render)
+
+or, with the Render Blueprint in this repo:
+
+```bash
+# fork/clone the repo, then from its folder:
+# Render → New → Blueprint → point at your repo → Create
+```
+
+Everything is one Docker image (Node builds the frontend, Python serves it),
+so any Docker host works the same way — Render free tier, Fly.io, a VPS:
+
+```bash
+docker build -t sabha .
+docker run -p 8000:8000 sabha        # optionally: -e SARVAM_API_KEY=sk-…
+```
+
+The free tier sleeps after ~15 minutes idle; the first visitor waits ~30–60
+seconds while it wakes, and `/api/health` warms it up.
+
 ### Environment (`backend/.env`)
 
 | Variable | Default | Meaning |

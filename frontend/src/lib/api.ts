@@ -11,6 +11,7 @@ import type {
   Verdict,
   Wave,
 } from './types';
+import { getKey } from './key';
 
 // In dev the Vite server and FastAPI are on different ports; in the demo the
 // backend serves this build, so same-origin.
@@ -29,8 +30,11 @@ export class ApiError extends Error {
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 150_000);
+  const key = getKey();
+  const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
+  if (key) headers['X-Sarvam-Key'] = key;
   try {
-    const res = await fetch(BASE + path, { ...init, signal: init.signal ?? controller.signal });
+    const res = await fetch(BASE + path, { ...init, headers, signal: init.signal ?? controller.signal });
     if (!res.ok) {
       let code = `http_${res.status}`;
       let message = `Request failed (${res.status}).`;

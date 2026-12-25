@@ -12,6 +12,8 @@ import json
 import random
 import re
 import time
+from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from typing import Any, AsyncIterator
 
 import httpx
@@ -20,6 +22,34 @@ from . import usage
 from .config import settings
 
 RETRYABLE = {429, 500, 502, 503, 504}
+
+# A visitor's own key for the current request (bring-your-own-key deployments).
+# The middleware sets it; nothing here ever stores or logs it.
+_client_key: ContextVar[str | None] = ContextVar("sabha_client_key", default=None)
+
+
+def client_key() -> str | None:
+    """The key supplied by this request's browser, or None."""
+    return _client_key.get()
+
+
+def auth_is_client() -> bool:
+    return bool(_client_key.get())
+
+
+def active_key() -> str:
+    """The key for this request: the visitor's if given, else the server's."""
+    return _client_key.get() or settings.api_key
+
+
+@asynccontextmanager
+async def key_override(key: str | None):
+    """Use `key` for every Sarvam call made inside this block."""
+    token = _client_key.set(key)
+    try:
+        yield
+    finally:
+        _client_key.reset(token)
 
 
 class SarvamError(Exception):
@@ -59,7 +89,7 @@ async def aclose() -> None:
 
 
 def _auth() -> dict[str, str]:
-    return {"api-subscription-key": settings.api_key}
+    return {"api-subscription-key": active_key()}
 
 
 def _error(service: str, resp: httpx.Response) -> SarvamError:

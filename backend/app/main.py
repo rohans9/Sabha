@@ -32,6 +32,28 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Sabha API", version="0.1.0", lifespan=lifespan, docs_url="/api/docs")
 logging.getLogger("sabha").setLevel(logging.INFO)
+
+
+class ClientKeyMiddleware:
+    """Lift `X-Sarvam-Key` into the request context so every Sarvam call in
+    this request uses the visitor's own key. The key is kept only for the
+    lifetime of the request — never stored or logged."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
+            key = (headers.get("x-sarvam-key") or "").strip()
+            if key:
+                async with sarvam.key_override(key):
+                    await self.app(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(ClientKeyMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,

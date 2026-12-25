@@ -86,6 +86,8 @@ export interface Context {
 export interface Health {
   mock: boolean;
   has_key: boolean;
+  client_key?: boolean;
+  needs_key?: boolean;
   services?: Record<string, { ok: boolean; ms: number; note: string }>;
   tts_preferred?: string;
   engine?: string;

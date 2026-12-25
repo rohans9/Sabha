@@ -1,7 +1,8 @@
 /** Top bar: mark, wordmark, stage stepper, voice and theme toggles, new session. */
 import { useState } from 'react';
-import { Moon, RotateCcw, Sun, Volume2, VolumeX } from 'lucide-react';
+import { Moon, KeyRound, RotateCcw, Sun, Volume2, VolumeX } from 'lucide-react';
 import { newSession, setVoice } from '../lib/director';
+import { hasKey } from '../lib/key';
 import { useSession, type View } from '../lib/store';
 import { twMerge } from './tw';
 import { Logo } from './Logo';
@@ -38,6 +39,8 @@ export function Header() {
   const view = useSession((s) => s.view);
   const voiceOn = useSession((s) => s.voiceOn);
   const engine = useSession((s) => s.engine);
+  const keyStatus = useSession((s) => s.keyStatus);
+  const setState = useSession((s) => s.set);
   const { dark, toggle } = useTheme();
   const step = STEPS.findIndex((s) => s.views.includes(view));
 
@@ -69,6 +72,21 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <button
+            onClick={() => setState({ keyPanel: true })}
+            title={hasKey() ? 'Your Sarvam key — manage it' : 'Add your Sarvam key to bring the council alive'}
+            className="relative inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[12.5px] font-medium text-muted transition-colors hover:text-ink"
+          >
+            <KeyRound size={13} />
+            <span className="hidden sm:inline">Key</span>
+            <span
+              className={twMerge(
+                'absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-raised',
+                keyStatus === 'valid' ? 'bg-sage' : keyStatus === 'needed' || keyStatus === 'invalid' ? 'bg-vermilion' : 'bg-line-strong',
+              )}
+              aria-hidden
+            />
+          </button>
           <Toggle
             on={voiceOn}
             onClick={() => setVoice(!voiceOn)}

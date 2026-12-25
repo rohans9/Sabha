@@ -1,0 +1,18 @@
+# Deploy Sabha free on Render: a single container serving the app and API.
+# Visitors bring their own Sarvam key (entered in the app, stored in their
+# browser) — no secrets are needed on the server. Optionally set
+# SARVAM_API_KEY below to run with a server key instead.
+services:
+  - type: web
+    name: sabha-council
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: SABHA_DEBUG_ERRORS
+        value: "0"
+      - key: SABHA_MOCK
+        value: "0"
+      # Optional: leave unset for pure bring-your-own-key.
+      # - key: SARVAM_API_KEY
+      #   sync: false

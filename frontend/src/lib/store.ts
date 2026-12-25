@@ -70,6 +70,10 @@ export interface SessionState {
   /** Speech clip state per turn/intro id. */
   audioStatus: Record<string, 'loading' | 'ready' | 'failed'>;
 
+  /** Bring-your-own-key state. Survives `reset()` — the key lives in localStorage. */
+  keyPanel: boolean;
+  keyStatus: 'unknown' | 'checking' | 'valid' | 'invalid' | 'needed';
+
   busy: boolean;
   error: string | null;
   traceFor: string | null;
@@ -117,6 +121,9 @@ export const useSession = create<SessionState>()((set, get) => ({
   engine: 'unknown' as Engine,
   speakingId: null,
   audioStatus: {},
+
+  keyPanel: false,
+  keyStatus: 'unknown' as 'unknown' | 'checking' | 'valid' | 'invalid' | 'needed',
 
   set: (patch) => set(patch),
   patchSlot: (index, patch) => {
