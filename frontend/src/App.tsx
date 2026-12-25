@@ -1,4 +1,4 @@
-/** Sabha — an AI council that shows its mind changing. */
+/** Sabha — they argue, they concede, you decide. */
 import { useEffect } from 'react';
 import { Header } from './components/Header';
 import { KeyPanel } from './components/KeyPanel';

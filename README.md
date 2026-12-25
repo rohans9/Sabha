@@ -1,4 +1,4 @@
-# सभा — An AI Council That Shows Its Mind Changing
+# सभा — They Argue. They Concede. You Decide.
 
 **Sarvam Year-End Hackathon · Resolution 05 — Stop Procrastinating**
 
