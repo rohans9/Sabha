@@ -1,114 +1,160 @@
-# Sabha (सभा) — An AI Council That Shows Its Mind Changing
+# सभा — An AI Council That Shows Its Mind Changing
 
-Bring a hard dilemma. A council of 3–7 AI members assembles around an oval
-table, introduces itself in distinct voices, argues — replying *to each other*
-by name — and **visibly changes its mind**, with every shift traced to the
-exact argument that caused it.
+**Sarvam Year-End Hackathon · Track 5**
 
-Built for the **Sarvam Year-End Hackathon — Track 5**. Everything textual runs on
-**Sarvam 105B**, every judgement (stances, tones, the sentence being answered)
-on **Sarvam Prism**, speech-in on **Saaras**, speech-out on **Bulbul v4 Pro**
-(with automatic fallback to Bulbul Flash, then text-only).
+You bring a dilemma. Sabha assembles a council of 3–7 AI members around an oval
+table — each with a name, a stake, and a private condition for changing their
+mind. They introduce themselves in their own voices, argue by replying *to each
+other by name*, and **visibly change their minds** as the debate moves them.
 
-## The differentiator: traceable change of mind
+Most AI debates are theatre: positions are assigned, "opponents" politely take
+turns, and the conclusion was decided before anyone spoke. Sabha is built
+around the opposite bet — **independence first, persuasion second, and a
+visible receipt for every change of heart.**
 
-- **Blind openings.** Members write independent opening positions in parallel — nobody has heard anyone yet.
-- **Speaking arcs.** Every reply names its target; Prism picks the exact sentence being answered, and a spark travels the arc on screen.
-- **Live stance meter.** After *every* turn, Prism re-scores each member's probability over the options. Rings around avatars move; deltas appear as pills (`+13`, `−10`).
-- **The trace.** Click any member (or any shift pill) to see their private
-  priority, their condition for changing their mind, and a chronological list
-  of every shift with the line that triggered it.
-- **The check-in.** After round one, the least-settled member asks *you* the
-  one fact the table is missing. Answer by voice (Saaras), text, or option —
-  and watch the whole table re-score against your answer.
-- **Honest verdicts.** Agreements vs. *still-open disagreements*, checkable
-  next steps, a mind-shift trajectory chart — then push back with a
-  "what if" or call on one member.
+![Intake — what are you torn between?](docs/screenshots/intake.png)
 
-## Stack
+## What makes it different
 
-| Layer | Choice |
+**1 · The room is real.** One Sarvam-105B call casts the whole council from
+your dilemma: a parent in Pune, an engineer who moved to Tokyo, a caretaker, a
+counsellor — stakeholders, not personas. Each writes a **blind opening** in
+parallel, before hearing anyone.
+
+**2 · Replies have targets.** Round one runs back around the table; each
+member challenges whoever they're *furthest from*. Prism reads the exchange and
+names the exact sentence being answered — a spark carries it across the table
+on a speaking arc.
+
+**3 · Every turn is scored.** After each turn, one Prism call re-estimates
+every member's probability over the options. Rings around avatars move, the
+stance meter updates, and shifts surface as pills — `+13`, `−10` — on the seats
+that moved.
+
+**4 · The council asks *you*.** After round one, the least-settled member asks
+the one fact the table is missing. Answer by voice (Saaras), text, or an
+option — and watch the whole table re-score against your answer in real time.
+
+**5 · Verdicts stay honest.** The council concludes in its own words, separates
+what settled from what didn't, and names the disagreements it could not close.
+A trajectory chart plots every member's mind across every scoring pass. Then
+you can push back — a *what if*, or call on one member — and watch it re-score
+again.
+
+| The debate | The check-in answer lands |
 |---|---|
-| Backend | Python · FastAPI · httpx (SSE streaming) |
-| Frontend | React 19 · TypeScript · Vite · Tailwind v4 · zustand · recharts |
-| Sarvam | `sarvam-105b` (text, JSON-schema + streamed) · `sarvam-prism` (stance/tone/quote judgements) · `saaras:v4` (STT) · `bulbul:v4-pro` → `bulbul:v4-flash` (TTS chain) |
+| ![Debate with speaking arcs and shift pills](docs/screenshots/debate.png) | ![Re-score after the user's answer](docs/screenshots/answer.png) |
 
-The browser owns the session: every request carries the full context, so the
-backend stays stateless (just a speech cache and an engine-health memo).
+| The council asks you | The verdict |
+|---|---|
+| ![Check-in question](docs/screenshots/checkin.png) | ![Verdict and trajectory](docs/screenshots/verdict.png) |
+
+**6 · Every shift has a receipt.** Click any member — or any shift pill — to
+open their trace: what they care about, the private condition that would change
+their mind, where they stand now, and a chronological list of every shift
+linked to the line that caused it.
+
+![Trace drawer — why Tara moved](docs/screenshots/trace.png)
+
+## Under the hood
+
+Everything runs on Sarvam. Nothing else generates text, judgements, or speech.
+
+| Model | Role in Sabha |
+|---|---|
+| **Sarvam 105B** | Casts the council, writes every turn, the check-in, the verdict, follow-ups — streamed over SSE or strict JSON-schema |
+| **Sarvam Prism** | All judgements: per-member stance probabilities after every turn, delivery tone, and which sentence a reply answers — the whole table in **one** request per turn |
+| **Saaras v4** | Speech-in: dictate your dilemma or answer the check-in aloud |
+| **Bulbul v4 Pro** | Speech-out: each member speaks in an assigned voice, with tone tags from Prism (`<sad>`, `<shout>`, …) |
+
+The voice chain degrades gracefully — v4 Pro → Bulbul Flash → text-only — so a
+slow or rate-limited TTS never stops the debate. The header always shows which
+engine is live.
+
+```
+Browser (owns the session)          FastAPI (stateless)
+┌────────────────────────┐          ┌──────────────────────────┐
+│ store · director       │  SSE     │ /api/turn    → 105B      │
+│ prefetch 2 turns ahead │ ───────► │ /api/score   → Prism ×1  │
+│ audio cache + player   │  JSON    │ /api/checkin → 105B      │
+│ mic (Saaras via /stt)  │ ───────► │ /api/verdict → 105B      │
+└────────────────────────┘          │ /api/tts     → v4 Pro    │
+                                    └──────────────────────────┘
+```
+
+The browser sends the full context with every request, so the backend stores
+nothing between calls — just a speech LRU cache and a memo of which TTS engine
+is currently usable.
 
 ## Run it
 
 ```bash
-# 1. Backend
+# 1 · Backend
 cd backend
-python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                              # then put your key in SARVAM_API_KEY
+cp .env.example .env                             # put your SARVAM_API_KEY in
 uvicorn app.main:app --port 8000
 
-# 2. Frontend (dev)
+# 2 · Frontend
 cd frontend
 npm install
-npm run dev                                       # http://localhost:5173
+npm run dev                                      # → http://localhost:5173
 ```
 
-**Demo without any key:** start the backend with `SABHA_MOCK=1` — a scripted
-council drives the entire flow offline, free.
+**Demo with zero credits and no key:** start the backend with `SABHA_MOCK=1` —
+a scripted council drives the entire flow offline.
 
-**One binary demo:** `npm run build` in `frontend/`, then just run uvicorn —
-it serves the built app at `http://127.0.0.1:8000`.
+**Demo from one process:** `npm run build` in `frontend/`, then just run
+uvicorn — it serves the built app at `http://127.0.0.1:8000`.
 
 ### Environment (`backend/.env`)
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SARVAM_API_KEY` | — | Your Sarvam key (never commit it) |
-| `SABHA_TTS_PREFERRED` | `bulbul:v4-pro` | Preferred voice engine |
+| `SARVAM_API_KEY` | — | your Sarvam key — never commit it |
+| `SABHA_TTS_PREFERRED` | `bulbul:v4-pro` | preferred voice engine |
 | `SABHA_MOCK` | `0` | `1` = scripted offline council |
-| `SABHA_DEBUG_ERRORS` | `0` | `1` = include upstream detail in errors |
-| `SABHA_CORS_ORIGINS` | localhost:5173 | Allowed dev origins |
+| `SABHA_DEBUG_ERRORS` | `0` | `1` = surface upstream error detail |
+| `SABHA_CORS_ORIGINS` | localhost dev origins | allowed browser origins |
 
 ### Cost
 
-Roughly **₹1.5 per text-only session**, **₹6–20 fully voiced** (v4 Pro is the
-pricier part; the chain falls back to Flash automatically when Pro is slow or
-rate-limited). `GET /api/usage` returns live totals, logged to
-`backend/logs/usage.jsonl`.
+Measured live during development: **≈ ₹1.5 per text-only session**, **≈ ₹6–20
+fully voiced** (v4 Pro speech dominates). `GET /api/usage` returns running
+totals; every call is logged to `backend/logs/usage.jsonl`.
 
-## Tests
+## Checks
 
 ```bash
-cd backend
-.venv/bin/python scripts/smoke.py                       # full live session vs :8000
-.venv/bin/python scripts/smoke.py --skip-speech          # no TTS/STT calls
+cd backend && .venv/bin/python scripts/smoke.py     # full live session vs :8000
+cd backend && .venv/bin/python scripts/smoke.py --skip-speech   # no TTS/STT
 cd frontend && npm run typecheck && npm run build
 ```
 
-## Repo map
+## Layout
 
 ```
-backend/
-  app/
-    sarvam.py     Sarvam client: chat/JSON/stream, Prism decisions, TTS, STT
-    brain.py      turn planning, Prism scoring, check-in, verdict, follow-ups
-    prompts.py    every prompt, as pure functions
-    voices.py     Bulbul voice pool, tone tags, v4-Pro chunking, WAV join
-    routers/api.py  HTTP + SSE surface, engine gate, speech cache
-    mock.py       offline scripted council (SABHA_MOCK=1)
-  scripts/smoke.py  end-to-end driver
-frontend/
-  src/lib/       api client (SSE), session store, director (choreography),
-                 audio player, mic, selectors (waves/shifts/trace)
-  src/components/ round table, stance meter, transcript, trace drawer,
-                 persona modal, trajectory chart, check-in card
-  src/views/     intake · assembly · intros · council · debate · verdict
+backend/app/
+  sarvam.py       Sarvam client — chat / JSON-schema / SSE, Prism, TTS, STT
+  brain.py        turn planning · Prism scoring · check-in · verdict · follow-ups
+  prompts.py      every prompt, as pure functions
+  voices.py       voice pool · tone tags · v4-Pro chunking · audio join
+  routers/api.py  HTTP + SSE surface · engine gate · speech cache
+  mock.py         scripted offline council (SABHA_MOCK=1)
+frontend/src/
+  lib/            api client (SSE) · session store · director · audio · mic
+  components/     round table · stance meter · transcript · trace drawer ·
+                  persona editor · trajectory chart · check-in card
+  views/          intake · assembly · intros · council · debate · verdict
 ```
 
-## Notes
+## Notes from building it
 
-- Bulbul v4 Pro accepts ≤500 chars with a small tag set; the backend chunks
-  scripts, tags each part with the Prism-read tone, and joins the audio.
-- Prism scores the whole table in **one** request per turn (the state is
-  billed once), including delivery tone and the answered sentence.
-- 105B structured calls run with thinking disabled — with reasoning on, the
-  model returns placeholder skeletons under strict JSON schemas.
+- With reasoning enabled, 105B returns placeholder skeletons under strict JSON
+  schemas; all structured calls therefore run with thinking off.
+- Bulbul v4 Pro accepts ≤500 characters per request with a small tag set — the
+  backend chunks scripts, tags each part with the Prism-read tone, and joins
+  the audio back together.
+- Prism scores the entire table in one request per turn, so the state is
+  billed once — a full debate costs about a rupee of judgement.
