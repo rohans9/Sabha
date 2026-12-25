@@ -9,6 +9,7 @@ and the fallback chain can never fail on a voice mismatch.
 from __future__ import annotations
 
 import io
+import random
 import re
 import wave
 from typing import Iterable
@@ -111,19 +112,29 @@ def _first_free(candidates: Iterable[str], taken: set[str]) -> str | None:
 
 
 def assign_voices(drafts: Iterable[PersonaDraft], used: Iterable[str] = ()) -> list[Voice]:
-    """One distinct voice per member, matching temperament and presentation."""
+    """One distinct voice per member, matching temperament and presentation.
+
+    The pool order is shuffled per council, so two sessions rarely sound alike."""
     taken = {v for v in used if v in KNOWN_VOICES}
+    rng = random.Random()
+    order = {vid: rng.random() for vid in VOICE_GENDER}  # stable random order within this council
+
+    def ranked(candidates: Iterable[str], taken: set[str]) -> str | None:
+        free = [vid for vid in candidates if vid not in taken]
+        return min(free, key=lambda vid: order[vid], default=None)
+
     out: list[Voice] = []
     for draft in drafts:
         archetype = draft.voice_archetype if draft.voice_archetype in POOL else "clear_professional"
         gender = (draft.gender or "").strip().lower()
         gender_pool = [vid for vid, g in VOICE_GENDER.items() if g == gender]
-        # Order of preference: this archetype, then this gender, then anything free.
+        # Preference: this archetype + gender, then this gender anywhere, then
+        # this archetype, then anything free.
         pick = (
-            _first_free((vid for vid, _ in POOL[archetype] if VOICE_GENDER.get(vid) == gender), taken)
-            or _first_free(gender_pool, taken)
-            or _first_free((vid for vid, _ in POOL[archetype]), taken)
-            or _first_free(VOICE_GENDER, taken)
+            ranked((vid for vid, _ in POOL[archetype] if VOICE_GENDER.get(vid) == gender), taken)
+            or ranked(gender_pool, taken)
+            or ranked((vid for vid, _ in POOL[archetype]), taken)
+            or ranked(VOICE_GENDER, taken)
         )
         if pick is None:  # more members than voices; reuse the archetype's first
             pick = POOL[archetype][0]

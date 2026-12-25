@@ -152,10 +152,11 @@ export const makeSlot = (id: string, phase: Phase, speakerId: string | null = nu
 });
 
 /** Choose avatars for a freshly assembled or grown roster, never repeating within a session
- * and always matching each member's presentation, so names, faces and voices agree. */
+ * and always matching each member's presentation, so names, faces and voices agree.
+ * The shuffle salt is per council, so no two tables look alike. */
 export function assignAvatars(personas: Persona[], existing: Record<string, string>): Record<string, string> {
   const used = new Set(Object.values(existing));
-  const pool = pickAvatarIds(14, 20261225);
+  const pool = pickAvatarIds(14, Math.floor(Math.random() * 1e9));
   const byGender = (g: string) => (g ? pool.filter((id) => AVATARS.find((a) => a.id === id)?.gender === g) : pool);
   const out = { ...existing };
   const nextFrom = (candidates: string[]): string => {
