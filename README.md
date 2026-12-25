@@ -1,6 +1,6 @@
 # सभा — An AI Council That Shows Its Mind Changing
 
-**Sarvam Year-End Hackathon · Track 5**
+**Sarvam Year-End Hackathon · Resolution 05 — Stop Procrastinating**
 
 You bring a dilemma. Sabha assembles a council of 3–7 AI members around an oval
 table — each with a name, a stake, and a private condition for changing their
@@ -11,6 +11,10 @@ Most AI debates are theatre: positions are assigned, "opponents" politely take
 turns, and the conclusion was decided before anyone spoke. Sabha is built
 around the opposite bet — **independence first, persuasion second, and a
 visible receipt for every change of heart.**
+
+And the task it gets done for you is the one people put off most: *deciding*.
+"I should really figure out whether to move / quit / ask" becomes a convened
+council, a heard argument, and a checklist of next steps you can act on today.
 
 ![Intake — what are you torn between?](docs/screenshots/intake.png)
 
