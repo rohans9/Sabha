@@ -2,6 +2,7 @@
 # Visitors bring their own Sarvam key (entered in the app, stored in their
 # browser) — no secrets are needed on the server. Optionally set
 # SARVAM_API_KEY below to run with a server key instead.
+name: Sabha
 services:
   - type: web
     name: sabha-council
