@@ -2,6 +2,10 @@
 
 **Sarvam Year-End Hackathon · Resolution 05 — Stop Procrastinating**
 
+**Try it live:** [sabha-council.onrender.com](https://sabha-council.onrender.com/) — add your own
+Sarvam key once (it stays in your browser), and the council is yours. First visit after a quiet
+spell wakes the free server, so give it ~30–60 seconds.
+
 You bring a dilemma. Sabha assembles a council of 3–7 AI members around an oval
 table — each with a name, a stake, and a private condition for changing their
 mind. They introduce themselves in their own voices, argue by replying *to each
@@ -114,9 +118,9 @@ uvicorn — it serves the built app at `http://127.0.0.1:8000`.
 
 ### Deploy it free (bring your own key)
 
-The public demo runs with **no key on the server**. Visitors click the key
-button, paste their own Sarvam key once, and it stays in *their* browser — it
-is sent along with each request and never stored or logged server-side.
+The public demo — **[sabha-council.onrender.com](https://sabha-council.onrender.com/)** — runs with
+**no key on the server**. Visitors click the key button, paste their own Sarvam key once, and it
+stays in *their* browser — it is sent along with each request and never stored or logged server-side.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/docs/deploy-to-render)
 
