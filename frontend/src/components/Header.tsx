@@ -47,7 +47,7 @@ export function Header() {
   const step = STEPS.findIndex((s) => s.views.includes(view));
 
   return (
-    <header className="sticky top-0 z-30 w-full px-4 pt-3 sm:px-6">
+    <header className="sticky top-0 z-30 w-full bg-bg/72 px-4 py-2.5 backdrop-blur-md sm:px-6">
       <div className="mx-auto flex h-12 max-w-[1320px] items-center justify-between gap-3">
         {/* Left: Crisp Sarvam-style lowercase wordmark */}
         <button

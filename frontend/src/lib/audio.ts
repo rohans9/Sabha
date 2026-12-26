@@ -57,6 +57,14 @@ class Player {
     return this.key;
   }
 
+  /** Normalized playback progress [0..1] for the currently playing clip, or null if idle/unknown. */
+  progress(key: string): number | null {
+    if (!this.el || this.key !== key) return null;
+    const dur = this.el.duration;
+    if (!Number.isFinite(dur) || dur <= 0) return 0;
+    return Math.max(0, Math.min(1, this.el.currentTime / dur));
+  }
+
   onStopped(listener: (key: string | null) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

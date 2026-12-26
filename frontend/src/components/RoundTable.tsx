@@ -1,4 +1,4 @@
-/** The oval table: unobstructed seats, stance rings, speaking arcs with sparks, and theatrical focus. */
+/** Realistic overhead council roundtable: beveled wood surface, subtle chair backs, desk notepads & stance rings. */
 import type { ReactNode } from 'react';
 import { AvatarArt } from './avatars';
 import { optionColor, personaTint, signed, type Shift } from '../lib/format';
@@ -7,21 +7,27 @@ import { useSession } from '../lib/store';
 import { twMerge } from './tw';
 
 const RX = 42;
-const RY = 38;
+const RY = 36;
 
-/** Seat `i` of `n`, spread left → top → right. Percent coordinates, so SVG and HTML share one space. */
-function seatPos(i: number, n: number): { x: number; y: number } {
+/** Seat `i` of `n`, spread left → top → right around the oval perimeter. */
+function seatPos(i: number, n: number): { x: number; y: number; angleDeg: number } {
   const angle = n === 1 ? 90 : 168 - (156 * i) / (n - 1);
   const rad = (angle * Math.PI) / 180;
-  return { x: 50 + RX * Math.cos(rad), y: 47 - RY * Math.sin(rad) };
+  return { x: 50 + RX * Math.cos(rad), y: 50 - RY * Math.sin(rad), angleDeg: angle };
 }
 
-const YOU = { x: 50, y: 90 };
+/** Position of each member's subtle desk notepad / stance token on the inner table rim. */
+function padPos(i: number, n: number): { x: number; y: number; rot: number } {
+  const angle = n === 1 ? 90 : 168 - (156 * i) / (n - 1);
+  const rad = (angle * Math.PI) / 180;
+  return { x: 50 + 30 * Math.cos(rad), y: 50 - 21 * Math.sin(rad), rot: 90 - angle };
+}
+
+const YOU = { x: 50, y: 92 };
 
 const R = 17.5;
 const CIRC = 2 * Math.PI * R;
 
-/** One arc per option around the avatar; lengths are the current probabilities. */
 function StanceRing({
   stance,
   optionIds,
@@ -121,61 +127,101 @@ function Seat({
   const avatarId = useSession((s) => s.avatarIds[personaId]);
   const persona = useSession((s) => s.personas.find((p) => p.id === personaId));
   const pos = seatPos(index, count);
-  return (
-    <div
-      className="absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300"
-      style={{
-        left: `${pos.x}%`,
-        top: `${pos.y}%`,
-        opacity: dimmed ? 0.56 : 1,
-        zIndex: halo ? 12 : targeted ? 11 : 10,
-      }}
-    >
-      <div className="animate-seat-in relative flex flex-col items-center">
-        {halo && (
-          <>
-            <span className="animate-halo absolute -inset-2 rounded-full bg-vermilion/30" aria-hidden />
-            <span className="pointer-events-none absolute -inset-[7px] rounded-full ring-2 ring-vermilion/55" aria-hidden />
-          </>
-        )}
-        <button
-          onClick={onClick}
-          title={persona ? `${persona.name} — ${persona.role} (click for trace)` : ''}
-          className={twMerge(
-            'relative h-14 w-14 rounded-full transition-transform duration-200 sm:h-[62px] sm:w-[62px]',
-            onClick && 'cursor-pointer hover:scale-[1.06]',
-          )}
-        >
-          <AvatarArt avatarId={avatarId ?? 'a01'} background={personaTint(index)} className="h-full w-full drop-shadow-sm" />
-          {targeted && (
-            <span className="pointer-events-none absolute -inset-[7px] rounded-full border-2 border-dashed border-vermilion/80" aria-hidden />
-          )}
-          <StanceRing stance={stance} optionIds={optionIds} colors={colors} shimmer={shimmer} />
-        </button>
+  const pad = padPos(index, count);
+  const chairRot = 90 - pos.angleDeg;
 
-        <div className="mt-1.5 flex flex-col items-center">
-          <div
-            className={twMerge(
-              'max-w-[96px] truncate rounded-full px-2 py-0.5 text-center text-[11px] font-medium transition-colors',
-              halo
-                ? 'bg-vermilion-soft text-vermilion-deep'
-                : 'bg-raised/85 text-ink border border-line/70 shadow-2xs',
-            )}
-          >
-            {persona?.name}
-          </div>
-          {shift && shiftColor && (
-            <div
-              key={`${shift.option.id}:${shift.delta.toFixed(3)}`}
-              className="animate-pop-pill animate-flash tnum mt-1 rounded-full border border-line-strong bg-raised px-2 py-px text-[10.5px] font-bold shadow-sm"
-              style={{ color: shiftColor }}
-            >
-              {signed(shift.delta)}%
-            </div>
-          )}
+  // Determine leading stance dot color for the desk token
+  const leadIdx = stance
+    ? optionIds.reduce((best, id, i) => ((stance[id] ?? 0) > (stance[optionIds[best]] ?? 0) ? i : best), 0)
+    : -1;
+
+  return (
+    <>
+      {/* Subtle desk notepad + stance token sitting on the wood tabletop in front of the seat */}
+      <div
+        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300"
+        style={{
+          left: `${pad.x}%`,
+          top: `${pad.y}%`,
+          opacity: dimmed ? 0.45 : 0.9,
+          zIndex: 4,
+          transform: `translate(-50%, -50%) rotate(${chairRot}deg)`,
+        }}
+        aria-hidden
+      >
+        <div className="flex items-center gap-1 rounded-[3px] border border-white/15 bg-[#f7f2ea]/88 px-1.5 py-0.5 shadow-xs dark:bg-[#ece4d8]/82">
+          <span className="h-[2px] w-4 rounded-full bg-black/20" />
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ background: leadIdx >= 0 ? colors[leadIdx] : 'rgba(0,0,0,0.2)' }}
+          />
         </div>
       </div>
-    </div>
+
+      {/* The seated member + sculpted wooden chair back */}
+      <div
+        className="absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300"
+        style={{
+          left: `${pos.x}%`,
+          top: `${pos.y}%`,
+          opacity: dimmed ? 0.56 : 1,
+          zIndex: halo ? 12 : targeted ? 11 : 10,
+        }}
+      >
+        <div className="animate-seat-in relative flex flex-col items-center">
+          {/* Curved architectural chair backrest peeking behind seat */}
+          <span
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[78px] w-[72px] -translate-x-1/2 -translate-y-1/2 rounded-t-[36px] rounded-b-[14px] border-t-[5px] border-x-[2px] border-b-0 border-line-strong/80 bg-transparent opacity-65 dark:border-[#6e5546]/80"
+            style={{ transform: `translate(-50%, -56%) rotate(${chairRot}deg)` }}
+            aria-hidden
+          />
+
+          {halo && (
+            <>
+              <span className="animate-halo absolute -inset-2 rounded-full bg-vermilion/30" aria-hidden />
+              <span className="pointer-events-none absolute -inset-[7px] rounded-full ring-2 ring-vermilion/60" aria-hidden />
+            </>
+          )}
+
+          <button
+            onClick={onClick}
+            title={persona ? `${persona.name} — ${persona.role} (click for trace)` : ''}
+            className={twMerge(
+              'relative h-14 w-14 rounded-full shadow-[0_8px_18px_-6px_rgba(0,0,0,0.45)] transition-transform duration-200 sm:h-[62px] sm:w-[62px]',
+              onClick && 'cursor-pointer hover:scale-[1.06]',
+            )}
+          >
+            <AvatarArt avatarId={avatarId ?? 'a01'} background={personaTint(index)} className="h-full w-full" />
+            {targeted && (
+              <span className="pointer-events-none absolute -inset-[7px] rounded-full border-2 border-dashed border-vermilion/80" aria-hidden />
+            )}
+            <StanceRing stance={stance} optionIds={optionIds} colors={colors} shimmer={shimmer} />
+          </button>
+
+          <div className="mt-1.5 flex flex-col items-center">
+            <div
+              className={twMerge(
+                'max-w-[96px] truncate rounded-full px-2.5 py-0.5 text-center text-[11px] font-semibold transition-colors',
+                halo
+                  ? 'bg-vermilion text-white shadow-sm'
+                  : 'border border-line-strong bg-raised/92 text-ink shadow-xs',
+              )}
+            >
+              {persona?.name}
+            </div>
+            {shift && shiftColor && (
+              <div
+                key={`${shift.option.id}:${shift.delta.toFixed(3)}`}
+                className="animate-pop-pill animate-flash font-mono-num mt-1 rounded-full border border-line-strong bg-raised px-2 py-px text-[10.5px] font-bold shadow-sm"
+                style={{ color: shiftColor }}
+              >
+                {signed(shift.delta)}%
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -194,10 +240,10 @@ function YouSeat({ active }: { active: boolean }) {
         )}
         <div
           className={twMerge(
-            'flex h-12 w-12 items-center justify-center rounded-full border-2 text-[11px] font-semibold tracking-wide transition-all duration-300',
+            'flex h-12 w-12 items-center justify-center rounded-full border-2 text-[11px] font-semibold tracking-wide shadow-sm transition-all duration-300',
             active
-              ? 'border-vermilion bg-vermilion text-white shadow-[var(--shadow-btn)] scale-105'
-              : 'border-dashed border-line-strong bg-raised/70 text-subtle',
+              ? 'scale-105 border-vermilion bg-vermilion text-white shadow-[var(--shadow-btn)]'
+              : 'border-dashed border-line-strong bg-raised/85 text-subtle',
           )}
         >
           You
@@ -207,17 +253,16 @@ function YouSeat({ active }: { active: boolean }) {
   );
 }
 
-/** Speaking arc speaker → target with a glowing travelling spark. */
 function SpeakArc({ from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) {
   const cx = (from.x + to.x) / 2 + (50 - (from.x + to.x) / 2) * 0.25;
-  const cy = (from.y + to.y) / 2 + (47 - (from.y + to.y) / 2) * 0.25;
+  const cy = (from.y + to.y) / 2 + (50 - (from.y + to.y) / 2) * 0.25;
   const d = `M ${from.x.toFixed(2)} ${from.y.toFixed(2)} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${to.x.toFixed(2)} ${to.y.toFixed(2)}`;
   return (
     <svg
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
       className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-      style={{ zIndex: 5 }}
+      style={{ zIndex: 6 }}
       aria-hidden
     >
       <path
@@ -229,12 +274,12 @@ function SpeakArc({ from, to }: { from: { x: number; y: number }; to: { x: numbe
         strokeDasharray="5 6"
         className="animate-arc"
         vectorEffect="non-scaling-stroke"
-        opacity="0.88"
+        opacity="0.9"
       />
-      <circle r="3.4" fill="var(--vermilion)" opacity="0.25">
+      <circle r="3.6" fill="var(--vermilion)" opacity="0.25">
         <animateMotion dur="1.25s" repeatCount="indefinite" path={d} />
       </circle>
-      <circle r="2" fill="var(--vermilion)">
+      <circle r="2.1" fill="var(--vermilion)">
         <animateMotion dur="1.25s" repeatCount="indefinite" path={d} />
       </circle>
     </svg>
@@ -278,28 +323,39 @@ export function RoundTable({
     <div
       className={twMerge(
         'relative mx-auto w-full select-none',
-        compact ? 'aspect-[10/7] max-w-[700px]' : 'aspect-[10/7.4] max-w-[720px]',
+        compact ? 'aspect-[10/6.5] max-w-[680px]' : 'aspect-[10/7] max-w-[720px]',
       )}
     >
-      {/* The oval walnut / linen table */}
+      {/* Ambient floor shadow pool beneath the conference table */}
+      <div
+        className="pointer-events-none absolute left-1/2 top-[53%] h-[62%] w-[82%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-black/15 blur-2xl dark:bg-black/45"
+        aria-hidden
+      />
+
+      {/* Sculpted oval walnut / stone conference table */}
       <div
         className={twMerge(
-          'table-surface absolute left-1/2 top-[47%] h-[58%] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] transition-all duration-500',
+          'table-surface absolute left-1/2 top-[50%] h-[58%] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] transition-all duration-500',
           hasSpotlight && 'table-surface-active',
         )}
       >
-        {/* Subtle inner engraved ring */}
+        {/* Subtle inlaid brass/hairline oval */}
         <div
-          className="pointer-events-none absolute inset-[14%] rounded-[50%] border border-dashed border-line-strong/45"
+          className="pointer-events-none absolute inset-[12%] rounded-[50%] border border-black/10 dark:border-[#e6c39c]/15"
+          aria-hidden
+        />
+        {/* Warm recessed centerpiece tray */}
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[38%] w-[44%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(255,190,140,0.16),transparent_72%)]"
           aria-hidden
         />
       </div>
 
-      {/* Speaking arcs strictly below the seats */}
+      {/* Speaking arcs */}
       {haloPos >= 0 && targetPos >= 0 && <SpeakArc from={seatPos(haloPos, count)} to={seatPos(targetPos, count)} />}
       {askerPos >= 0 && <SpeakArc from={YOU} to={seatPos(askerPos, count)} />}
 
-      {/* Seats */}
+      {/* Seats & desk notepads */}
       {s.personas.slice(0, visible).map((persona, index) => {
         const shift = shifts.find((x) => x.personaId === persona.id) ?? null;
         const shiftColor = shift ? colors[s.options.findIndex((o) => o.id === shift.option.id)] ?? null : null;
@@ -326,10 +382,10 @@ export function RoundTable({
 
       {s.view !== 'assembling' && <YouSeat active={checkinLive} />}
 
-      {/* Compact center emblem / status chip — dead-center inside the oval */}
+      {/* Dead-center status chip */}
       {center && (
         <div
-          className="pointer-events-auto absolute left-1/2 top-[47%] flex w-[50%] min-w-[180px] max-w-[290px] -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+          className="pointer-events-auto absolute left-1/2 top-[50%] flex w-[50%] min-w-[180px] max-w-[290px] -translate-x-1/2 -translate-y-1/2 items-center justify-center"
           style={{ zIndex: 8 }}
         >
           {center}
