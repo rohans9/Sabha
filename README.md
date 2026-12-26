@@ -20,7 +20,7 @@ And the task it gets done for you is the one people put off most: *deciding*.
 "I should really figure out whether to move / quit / ask" becomes a convened
 council, a heard argument, and a checklist of next steps you can act on today.
 
-![Intake — what are you torn between?](docs/screenshots/intake-dark.png)
+![Intake — what are you torn between?](docs/screenshots/intake-v2.png)
 
 ## What makes it different
 
@@ -36,8 +36,8 @@ on a speaking arc.
 
 **3 · Every turn is scored.** After each turn, one Prism call re-estimates
 every member's probability over the options. Rings around avatars move, the
-stance meter updates, and shifts surface as pills — `+13`, `−10` — on the seats
-that moved.
+Live Consensus meter updates, and shifts surface as percentage pills —
+`+27%`, `−8%` — on the seats that moved.
 
 **4 · The council asks *you*.** After round one, the least-settled member asks
 the one fact the table is missing. Answer by voice (Saaras), text, or an
@@ -51,18 +51,20 @@ again.
 
 | The debate | The check-in answer lands |
 |---|---|
-| ![Debate with speaking arcs and shift pills](docs/screenshots/debate-dark.png) | ![Re-score after the user's answer](docs/screenshots/answer-dark.png) |
+| ![Debate with speaking arcs and shift pills](docs/screenshots/debate-v2.png) | ![Re-score after the user's answer](docs/screenshots/answer-v2.png) |
 
 | The council asks you | The verdict |
 |---|---|
-| ![Check-in question](docs/screenshots/checkin-dark.png) | ![Verdict and trajectory](docs/screenshots/verdict-dark.png) |
+| ![Check-in question](docs/screenshots/checkin-v2.png) | ![Verdict and trajectory](docs/screenshots/verdict-v2.png) |
 
 **6 · Every shift has a receipt.** Click any member — or any shift pill — to
 open their trace: what they care about, the private condition that would change
-their mind, where they stand now, and a chronological list of every shift
-linked to the line that caused it.
+their mind, where they stand now, and a chronological receipt timeline linking
+every shift to the line that caused it.
 
-![Trace drawer — why Meera holds her ground](docs/screenshots/trace-dark.png)
+![Trace drawer — Ravi's receipt timeline](docs/screenshots/trace-v2.png)
+
+![Mind-shift trajectory across every Prism pass](docs/screenshots/chart-v2.png)
 
 ## Under the hood
 
