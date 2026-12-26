@@ -209,9 +209,17 @@ class Followed(BaseModel):
 
 
 # --------------------------------------------------------------------------
-# Speech
+# Speech and language
 # --------------------------------------------------------------------------
 class TTSRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1200)
     voice_id: str
     tone: Tone = "neutral"
+    language: str = "en-IN"  # target speech language; routes to a native voice
+    gender: str = ""  # "female" | "male" — picks the native voice when language != en-IN
+
+
+class TranslateRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    target: str = Field(min_length=5, max_length=6, default="en-IN")
+    source: str = "auto"

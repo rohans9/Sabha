@@ -5,6 +5,7 @@
  */
 import { api, streamTurn } from './api';
 import { player } from './audio';
+import { clearLang, getLang, langName, setLang } from './lang';
 import { readingMs } from './format';
 import { startRecording } from './mic';
 import { assignAvatars, makeSlot, useSession, type Slot } from './store';
@@ -36,7 +37,7 @@ async function waitFor(pred: () => boolean, timeoutMs: number): Promise<boolean>
 function ctx(): Context {
   const s = S();
   return {
-    dilemma: s.dilemma,
+    dilemma: s.dilemmaEn || s.dilemma,
     title: s.title,
     options: s.options,
     personas: s.personas,
@@ -49,6 +50,36 @@ const personaById = (id: string | null | undefined): Persona | undefined =>
 
 const voiceOf = (personaId: string | null | undefined): string =>
   personaById(personaId)?.voice.id ?? '';
+
+const genderOf = (personaId: string | null | undefined): string =>
+  personaById(personaId)?.gender ?? '';
+
+// ---------------------------------------------------------------------------
+// the Mayura bridge: council thinks in English, speaks the user's language
+// ---------------------------------------------------------------------------
+const tCache = new Map<string, string>();
+
+/** `text` in the session's language (cached). English sessions return as-is. */
+export async function localize(text: string): Promise<string> {
+  const lang = S().lang;
+  if (!text.trim() || lang === 'en-IN') return text;
+  const cacheKey = `${lang}|${text}`;
+  const hit = tCache.get(cacheKey);
+  if (hit !== undefined) return hit;
+  try {
+    const { translated } = await api.translate(text, lang);
+    tCache.set(cacheKey, translated);
+    return translated;
+  } catch {
+    return text; // localization is a layer, never a blocker
+  }
+}
+
+/** Parallel localization for small field batches. */
+async function localizeAll(texts: string[]): Promise<string[]> {
+  const out = await Promise.all(texts.map((t) => localize(t)));
+  return out;
+}
 
 const slotTurn = (slot: Slot): Turn => ({
   id: slot.id,
@@ -137,7 +168,7 @@ function engineFrom(header: string): 'pro' | 'flash' | 'mock' | undefined {
 }
 
 /** Fetch (or reuse) the clip for `key`. Resolves true when it can be played. */
-async function loadAudio(key: string, text: string, voiceId: string, tone: Tone): Promise<boolean> {
+async function loadAudio(key: string, text: string, voiceId: string, tone: Tone, gender = ''): Promise<boolean> {
   const status = S().audioStatus[key];
   if (status === 'ready') return clips.has(key);
   if (status === 'failed') return false;
@@ -147,7 +178,7 @@ async function loadAudio(key: string, text: string, voiceId: string, tone: Tone)
   }
   useSession.getState().setAudio(key, 'loading');
   try {
-    const { blob, engine } = await api.tts(text, voiceId, tone);
+    const { blob, engine } = await api.tts(text, voiceId, tone, S().lang, gender);
     rememberClip(key, blob);
     useSession.getState().setAudio(key, 'ready');
     const tier = engineFrom(engine);
@@ -214,7 +245,11 @@ async function generateSlot(index: number, withAudio: boolean): Promise<void> {
             targetId: event.data.target_id,
           });
         } else if (event.event === 'delta') {
-          useSession.getState().patchSlot(index, { text: (live.text + event.data.text).slice(0, 1600) });
+          // Non-English sessions wait for the finished, translated line
+          // instead of showing raw English tokens mid-stream.
+          if (S().lang === 'en-IN') {
+            useSession.getState().patchSlot(index, { text: (live.text + event.data.text).slice(0, 1600) });
+          }
         } else if (event.event === 'done') {
           const turn = event.data.turn;
           useSession.getState().patchSlot(index, {
@@ -236,10 +271,15 @@ async function generateSlot(index: number, withAudio: boolean): Promise<void> {
     }
   }
   if (S().slots[index]?.status !== 'ready') return;
+  if (S().lang !== 'en-IN') {
+    const ready = S().slots[index];
+    const localized = await localize(ready.text);
+    if (S().slots[index]?.id === ready.id) useSession.getState().patchSlot(index, { localized });
+  }
   await scoreSlot(index);
   if (withAudio && S().voiceOn) {
     const live = S().slots[index];
-    void loadAudio(live.id, live.text, voiceOf(live.speakerId), live.tone);
+    void loadAudio(live.id, live.localized ?? live.text, voiceOf(live.speakerId), live.tone, genderOf(live.speakerId));
   }
 }
 
@@ -292,7 +332,7 @@ async function prefetchFrom(index: number): Promise<void> {
     if (slot.status === 'pending' || slot.status === 'failed') {
       await generateSlot(j, true);
     } else if (slot.status === 'ready' && S().voiceOn && !S().audioStatus[slot.id]) {
-      void loadAudio(slot.id, slot.text, voiceOf(slot.speakerId), slot.tone);
+      void loadAudio(slot.id, slot.localized ?? slot.text, voiceOf(slot.speakerId), slot.tone, genderOf(slot.speakerId));
     }
   }
 }
@@ -320,7 +360,7 @@ async function autoPlaySlot(index: number): Promise<void> {
   const slot = S().slots[index];
   if (!slot || slot.status !== 'ready') return;
   if (S().voiceOn && S().engine !== 'text') {
-    const ready = await loadAudio(slot.id, slot.text, voiceOf(slot.speakerId), slot.tone);
+    const ready = await loadAudio(slot.id, slot.localized ?? slot.text, voiceOf(slot.speakerId), slot.tone, genderOf(slot.speakerId));
     if (run !== autoRun) return;
     if (ready) {
       player.play(slot.id, clips.get(slot.id) ?? '', () => {
@@ -361,7 +401,19 @@ export async function assemble(dilemma: string): Promise<void> {
     if (S().view === 'assembling') set({ assemblyStatus: ASSEMBLY_STEPS[step] });
   }, 2400);
   try {
-    const result = await api.assemble(text);
+    // Mayura detects the language and, when it isn't English, hands the
+    // council an English dilemma to argue over.
+    const bridged = await api.translate(text, 'en-IN');
+    const detected = bridged.language || 'en-IN';
+    const dilemmaEn = detected.startsWith('en') ? text : bridged.translated;
+    setLang(detected);
+    set({
+      lang: detected,
+      dilemmaEn: detected.startsWith('en') ? '' : dilemmaEn,
+      speechNative: bridged.speech === 'native',
+      assemblyStatus: detected === 'en-IN' ? ASSEMBLY_STEPS[0] : `${ASSEMBLY_STEPS[0]} (${langName(detected)})`,
+    });
+    const result = await api.assemble(dilemmaEn);
     clearInterval(ticker);
     if (S().view !== 'assembling') return;
     const personas = result.personas;
@@ -407,7 +459,11 @@ async function speakIntro(index: number): Promise<void> {
   const persona = S().personas[index];
   if (!persona) return;
   const key = introKey(persona.id);
-  const ok = await loadAudio(key, persona.intro, persona.voice.id, 'neutral');
+  const localized = await localize(persona.intro);
+  if (S().view === 'intros') {
+    set({ introLocalized: { ...S().introLocalized, [persona.id]: localized } });
+  }
+  const ok = await loadAudio(key, localized, persona.voice.id, 'neutral', persona.gender);
   if (ok && S().view === 'intros' && S().introIndex === index && S().voiceOn) {
     playClip(key, () => {
       if (S().view === 'intros' && S().introAuto && S().introIndex === index) nextIntro();
@@ -422,7 +478,11 @@ async function prefetchIntros(): Promise<void> {
     if (!S().voiceOn || S().view !== 'intros') return;
     const persona = S().personas[i];
     if (!persona) return;
-    await loadAudio(introKey(persona.id), persona.intro, persona.voice.id, 'neutral');
+    const localized = await localize(persona.intro);
+    if (S().view === 'intros') {
+      set({ introLocalized: { ...S().introLocalized, [persona.id]: localized } });
+    }
+    await loadAudio(introKey(persona.id), localized, persona.voice.id, 'neutral', persona.gender);
   }
 }
 
@@ -612,12 +672,29 @@ export async function openCheckin(): Promise<void> {
   try {
     const checkin = await api.checkin(ctx(), turnsThrough(S().slots.length - 1), latestStances());
     set({ checkin, checkinState: 'asking' });
-    if (S().voiceOn) void loadAudio('checkin', checkin.question, voiceOf(checkin.asked_by), 'neutral');
+    if (S().lang !== 'en-IN') {
+      const [question, ...labels] = await localizeAll([checkin.question, ...checkin.options.map((o) => o.label)]);
+      set({
+        checkinLocalized: {
+          question,
+          options: checkin.options.map((o, i) => ({ id: o.id, label: labels[i] ?? o.label })),
+        },
+      });
+    }
+    if (S().voiceOn) {
+      void loadAudio('checkin', S().checkinLocalized?.question ?? checkin.question, voiceOf(checkin.asked_by), 'neutral', genderOf(checkin.asked_by));
+    }
   } catch (err) {
     toast(err);
     set({ checkinState: 'idle' });
   }
 }
+
+/** Prefer the localized question once it exists; English otherwise. */
+function localizeSyncQuestion(): string {
+  return S().checkinLocalized?.question ?? S().checkin?.question ?? '';
+}
+void localizeSyncQuestion;
 
 export async function submitAnswer(text: string): Promise<void> {
   const s = S();
@@ -631,9 +708,10 @@ export async function submitAnswer(text: string): Promise<void> {
   set({ checkinState: 'submitting', answer: { question: s.checkin?.question ?? '', text: clean } });
   try {
     const { reply, wave } = await api.answer(ctx(), turnsThrough(s.slots.length - 1), latestStances(), s.checkin?.asked_by ?? null);
-    set({ ack: { turn: reply, wave }, checkinState: 'answered' });
+    const ackLocalized = await localize(reply.text);
+    set({ ack: { turn: reply, wave, localized: ackLocalized }, checkinState: 'answered' });
     if (S().voiceOn) {
-      void loadAudio('ack', reply.text, voiceOf(reply.speaker_id), wave.tone ?? 'neutral').then((ok) => {
+      void loadAudio('ack', ackLocalized, voiceOf(reply.speaker_id), wave.tone ?? 'neutral', genderOf(reply.speaker_id)).then((ok) => {
         if (ok && S().checkinState === 'answered' && S().voiceOn) playClip('ack');
       });
     }
@@ -675,6 +753,24 @@ export async function goVerdict(): Promise<void> {
   try {
     const verdict = await api.verdict(ctx(), allTurns(), latestStances());
     set({ verdict, verdictState: 'ready' });
+    if (S().lang !== 'en-IN') {
+      const [headline, conclusion, agreements, nextSteps, ...dDetails] = await localizeAll([
+        verdict.headline,
+        verdict.conclusion,
+        verdict.agreements.join('\n'),
+        verdict.next_steps.join('\n'),
+        ...verdict.disagreements.map((d) => d.detail),
+      ]);
+      set({
+        verdictLocalized: {
+          headline,
+          conclusion,
+          agreements: agreements.split('\n'),
+          next_steps: nextSteps.split('\n'),
+          disagreements: verdict.disagreements.map((d, i) => ({ ...d, detail: dDetails[i] ?? d.detail })),
+        },
+      });
+    }
   } catch (err) {
     toast(err);
     set({ verdictState: 'failed' });
@@ -691,9 +787,10 @@ export async function askFollowup(
   try {
     const waveId = `f${S().followups.length + 1}`;
     const { turn, wave } = await api.followup(ctx(), allTurns(), latestStances(), kind, question, personaId, waveId);
-    set({ followups: [...S().followups, { kind, question, turn, wave }], followupBusy: false });
+    const localized = await localize(turn.text);
+    set({ followups: [...S().followups, { kind, question, turn, wave, localized }], followupBusy: false });
     if (S().voiceOn) {
-      void loadAudio(turn.id, turn.text, voiceOf(turn.speaker_id), wave.tone ?? 'neutral').then((ok) => {
+      void loadAudio(turn.id, localized, voiceOf(turn.speaker_id), wave.tone ?? 'neutral', genderOf(turn.speaker_id)).then((ok) => {
         if (ok && S().voiceOn) playClip(turn.id);
       });
     }
@@ -715,7 +812,7 @@ export async function speakRevealed(index: number, retry = false): Promise<void>
     const rest = Object.fromEntries(Object.entries(S().audioStatus).filter(([key]) => key !== slot.id));
     set({ audioStatus: rest });
   }
-  const ok = await loadAudio(slot.id, slot.text, voiceOf(slot.speakerId), slot.tone);
+  const ok = await loadAudio(slot.id, slot.localized ?? slot.text, voiceOf(slot.speakerId), slot.tone, genderOf(slot.speakerId));
   if (ok && S().reveal === index && S().view === 'debate' && !S().autoPlay) playClip(slot.id);
 }
 
@@ -760,9 +857,12 @@ export function setAutoPlay(on: boolean): void {
   if (S().view === 'debate' && S().reveal >= 0) void autoPlaySlot(S().reveal);
 }
 
-/** Send a finished recording to Saaras and return the transcript. */
+/** Send a finished recording to Saaras and return the transcript. In
+ * non-English sessions, Saaras translates the answer to English so it slots
+ * straight into the pipeline. */
 export function toText(blob: Blob, keyterms: string[]): Promise<string> {
-  return api.stt(blob, keyterms).then(({ transcript }) => transcript.trim());
+  const translate = getLang() !== 'en-IN';
+  return api.stt(blob, keyterms, translate).then(({ transcript }) => transcript.trim());
 }
 
 /** Record one answer with Saaras and return the transcript. */
@@ -785,6 +885,8 @@ export function newSession(): void {
   controllers.clear();
   clips.forEach((url) => URL.revokeObjectURL(url));
   clips.clear();
+  tCache.clear();
   clipFailures = 0;
+  clearLang();
   useSession.getState().reset();
 }

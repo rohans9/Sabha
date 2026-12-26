@@ -101,4 +101,6 @@ export interface Followup {
   question: string;
   turn: Turn;
   wave: Wave;
+  /** The turn in the session's spoken language, once translated. */
+  localized?: string | null;
 }

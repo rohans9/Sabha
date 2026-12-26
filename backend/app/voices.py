@@ -102,6 +102,24 @@ VOICE_GENDER: dict[str, str] = {
 FEMALE_VOICES = [vid for vid, g in VOICE_GENDER.items() if g == "female"]
 MALE_VOICES = [vid for vid, g in VOICE_GENDER.items() if g == "male"]
 
+# Native voices for council speech in the user's own language. These ids were
+# verified live against Bulbul (v4 Pro and Flash both accept them). Languages
+# without an entry fall back to English audio; the localized text still shows
+# on screen.
+NATIVE_VOICE: dict[str, dict[str, str]] = {
+    "hi-IN": {"male": "shubh_hi_customer", "female": "simran_hi_conversation"},
+    "ta-IN": {"male": "gokul_ta_narration", "female": "gokul_ta_narration"},
+}
+FLASH_ONLY_LANGS: set[str] = set()
+
+
+def native_voice_for(language: str, gender: str) -> str | None:
+    """A Bulbul voice that natively speaks `language`, or None when we can't."""
+    entry = NATIVE_VOICE.get(language)
+    if not entry:
+        return None
+    return entry.get((gender or "female").lower()) or entry.get("female") or next(iter(entry.values()))
+
 
 def known_or_default(voice_id: str) -> str:
     return voice_id if voice_id in KNOWN_VOICES else DEFAULT_VOICE

@@ -12,6 +12,7 @@ import type {
   Wave,
 } from './types';
 import { getKey } from './key';
+import { getLang } from './lang';
 
 // In dev the Vite server and FastAPI are on different ports; in the demo the
 // backend serves this build, so same-origin.
@@ -33,6 +34,7 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   const key = getKey();
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   if (key) headers['X-Sarvam-Key'] = key;
+  headers['X-Sabha-Language'] = getLang();
   try {
     const res = await fetch(BASE + path, { ...init, headers, signal: init.signal ?? controller.signal });
     if (!res.ok) {
@@ -133,22 +135,34 @@ export const api = {
     }),
 
   /** Speech. Returns a blob URL plus which Bulbul engine produced it. */
-  tts: async (text: string, voiceId: string, tone: Tone) => {
+  tts: async (text: string, voiceId: string, tone: Tone, language = 'en-IN', gender = '') => {
     const res = await request('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, voice_id: voiceId, tone }),
+      body: JSON.stringify({ text, voice_id: voiceId, tone, language, gender }),
     });
     const blob = await res.blob();
     return { blob, engine: res.headers.get('X-Sabha-Engine') ?? 'unknown' };
   },
 
-  stt: async (audio: Blob, keyterms: string[]) => {
+  stt: async (audio: Blob, keyterms: string[], translate = false) => {
     const form = new FormData();
     form.append('file', audio, 'answer.webm');
     form.append('keyterms', JSON.stringify(keyterms));
+    if (translate) form.append('translate', 'true');
     const res = await request('/api/stt', { method: 'POST', body: form });
     return (await res.json()) as { transcript: string };
+  },
+
+  /** Mayura bridge: detect + translate. Returns the localized text, the
+   * detected source language, and whether Bulbul can voice it natively. */
+  translate: async (text: string, target: string) => {
+    const res = await request('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, target }),
+    });
+    return (await res.json()) as { translated: string; language: string; speech: 'native' | 'display-only' };
   },
 };
 

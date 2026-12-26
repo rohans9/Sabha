@@ -6,6 +6,7 @@ import { AvatarArt } from '../components/avatars';
 import { Button, Spinner } from '../components/ui';
 import { askFollowup, goVerdict, newSession } from '../lib/director';
 import { optionColor, personaTint, shiftsBetween, signed } from '../lib/format';
+import { langName } from '../lib/lang';
 import { wavesUpTo } from '../lib/selectors';
 import { useSession } from '../lib/store';
 
@@ -112,7 +113,7 @@ function Followups() {
                 </span>
                 {followup.question && <span className="truncate text-[11.5px] italic text-subtle">“{followup.question}”</span>}
               </header>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-ink">{followup.turn.text}</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-ink">{followup.localized ?? followup.turn.text}</p>
               <FollowupShiftPills waveId={followup.wave.id} />
             </article>
           );
@@ -153,14 +154,20 @@ export function Verdict() {
   }
 
   const verdict = s.verdict;
+  const localized = s.verdictLocalized;
+  const L = (localizedField: string | undefined | null, original: string) => localizedField ?? original;
   return (
     <div className="mx-auto w-full max-w-[1100px] space-y-5 px-4 pb-16 pt-6">
       <section className="card animate-rise rounded-2xl p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-vermilion">The council’s verdict</p>
-            <h1 className="mt-1.5 font-display text-[24px] font-semibold leading-tight text-ink sm:text-[28px]">{verdict.headline}</h1>
-            <p className="mt-3 max-w-[760px] text-[14px] leading-relaxed text-muted">{verdict.conclusion}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-vermilion">
+              The council’s verdict{s.lang !== 'en-IN' ? ` · ${langName(s.lang)}` : ''}
+            </p>
+            <h1 className="mt-1.5 font-display text-[24px] font-semibold leading-tight text-ink sm:text-[28px]">
+              {L(localized?.headline, verdict.headline)}
+            </h1>
+            <p className="mt-3 max-w-[760px] text-[14px] leading-relaxed text-muted">{L(localized?.conclusion, verdict.conclusion)}</p>
           </div>
           <Button kind="line" onClick={() => newSession()} className="shrink-0">
             <RotateCcw size={13} /> New session
@@ -180,7 +187,7 @@ export function Verdict() {
               {verdict.agreements.map((item, i) => (
                 <li key={i} className="flex items-start gap-2 text-[13.5px] leading-relaxed text-ink">
                   <CircleCheck size={15} className="mt-0.5 shrink-0 text-sage" aria-hidden />
-                  {item}
+                  {L(localized?.agreements?.[i], item)}
                 </li>
               ))}
             </ul>
@@ -196,7 +203,7 @@ export function Verdict() {
                   <p className="text-[12px] font-semibold text-vermilion-deep">
                     {item.between.join(' ↔ ')} · {item.topic}
                   </p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-ink">{item.detail}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-ink">{L(localized?.disagreements?.[i]?.detail, item.detail)}</p>
                 </li>
               ))}
               {!verdict.disagreements.length && (
@@ -225,7 +232,9 @@ export function Verdict() {
                 >
                   {steps[i] && <Check size={12} className="text-white" />}
                 </span>
-                <span className={`text-[13.5px] leading-relaxed ${steps[i] ? 'text-subtle line-through' : 'text-ink'}`}>{step}</span>
+                <span className={`text-[13.5px] leading-relaxed ${steps[i] ? 'text-subtle line-through' : 'text-ink'}`}>
+                  {L(localized?.next_steps?.[i], step)}
+                </span>
               </button>
             </li>
           ))}

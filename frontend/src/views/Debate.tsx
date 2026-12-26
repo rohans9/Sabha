@@ -17,6 +17,7 @@ import {
   stopSpeech,
 } from '../lib/director';
 import { personaTint } from '../lib/format';
+import { langName } from '../lib/lang';
 import { useSession } from '../lib/store';
 import { twMerge } from '../components/tw';
 
@@ -29,6 +30,8 @@ function SpeechCard() {
   const speaker = s.personas[speakerIndex];
   const target = s.personas.find((p) => p.id === slot.targetId);
   const tone = slot.wave?.tone ?? slot.tone;
+  const spoken = slot.localized ?? slot.text;
+  const awaitingTranslation = s.lang !== 'en-IN' && slot.status === 'streaming' && !spoken;
 
   return (
     <div className="card animate-rise rounded-2xl p-4" key={slot.id}>
@@ -61,13 +64,18 @@ function SpeechCard() {
           <Dots /> gathering a thought…
         </p>
       )}
-      {slot.status === 'streaming' && (
+      {awaitingTranslation && (
+        <p className="mt-3 flex items-center gap-2 text-[12.5px] text-muted">
+          <Dots /> thinking in {langName(s.lang)}…
+        </p>
+      )}
+      {slot.status === 'streaming' && !awaitingTranslation && (
         <p className="mt-2.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-ink">
-          {slot.text}
+          {spoken}
           <span className="animate-pulse text-vermilion">▍</span>
         </p>
       )}
-      {slot.status === 'ready' && <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink">{slot.text}</p>}
+      {slot.status === 'ready' && <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink">{spoken}</p>}
       {slot.status === 'failed' && (
         <div className="mt-2.5 flex items-center gap-2 text-[12.5px] text-vermilion-deep">
           <span>{slot.error ?? 'They could not finish their thought.'}</span>
@@ -80,7 +88,7 @@ function SpeechCard() {
       {slot.status === 'ready' && slot.wave && (
         <footer className="mt-2.5 border-t border-line pt-2 text-[10.5px] uppercase tracking-[0.1em] text-subtle">
           Prism · {slot.wave.label}
-          {slot.wave.quote && !target ? ' · tone read' : ''}
+          {s.lang !== 'en-IN' && <span className="ml-1.5 normal-case text-vermilion-deep">{langName(s.lang)}</span>}
         </footer>
       )}
     </div>

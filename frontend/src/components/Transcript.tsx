@@ -93,7 +93,7 @@ function Entry({ slotIndex }: { slotIndex: number }) {
         </div>
       ) : (
         <p className="mt-1.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-ink">
-          {slot.text}
+          {slot.localized ?? slot.text}
           {streaming && <span className="animate-pulse text-vermilion">▍</span>}
         </p>
       )}
@@ -131,7 +131,7 @@ export function Transcript() {
               <span className="text-[13px] font-semibold text-vermilion-deep">{s.personas.find((p) => p.id === ack.turn.speaker_id)?.name}</span>
               <span className="text-[11px] text-subtle">acknowledged your answer</span>
             </header>
-            <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink">{ack.turn.text}</p>
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink">{ack.localized ?? ack.turn.text}</p>
             <div className="mt-2 text-[10.5px] uppercase tracking-[0.1em] text-subtle">{ack.wave.label} · positions re-scored</div>
           </article>
         )}

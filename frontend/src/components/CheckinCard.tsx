@@ -18,6 +18,9 @@ export function CheckinCard() {
   if (s.checkinState === 'idle' || s.checkinState === 'skipped') return null;
   const askerIndex = s.personas.findIndex((p) => p.id === s.checkin?.asked_by);
   const asker = s.personas[askerIndex];
+  const question = s.checkinLocalized?.question ?? s.checkin?.question ?? '';
+  const optionLabel = (id: string, fallback: string) =>
+    s.checkinLocalized?.options.find((o) => o.id === id)?.label ?? fallback;
 
   const startMic = async () => {
     try {
@@ -77,7 +80,7 @@ export function CheckinCard() {
               <span className="text-subtle"> asks you, for the table —</span>
             </div>
           </header>
-          <p className="mt-2 font-display text-[15px] font-medium leading-snug text-ink">{s.checkin?.question}</p>
+          <p className="mt-2 font-display text-[15px] font-medium leading-snug text-ink">{question}</p>
 
           <div className="mt-3 space-y-1.5">
             {s.checkin?.options.map((option) => (
@@ -86,7 +89,7 @@ export function CheckinCard() {
                 onClick={() => submitAnswer(option.label)}
                 className="block w-full rounded-xl border border-line bg-raised px-3 py-2 text-left text-[12.5px] leading-snug text-ink transition-colors hover:border-vermilion/60 hover:bg-vermilion-soft/40"
               >
-                {option.label}
+                {optionLabel(option.id, option.label)}
               </button>
             ))}
           </div>

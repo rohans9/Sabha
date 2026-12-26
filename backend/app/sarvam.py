@@ -20,8 +20,10 @@ import httpx
 
 from . import usage
 from .config import settings
+from .voices import split_for_pro
 
 RETRYABLE = {429, 500, 502, 503, 504}
+TRANSLATE_CHAR_LIMIT = 950  # mayura:v1 accepts 1000 chars per request
 
 # A visitor's own key for the current request (bring-your-own-key deployments).
 # The middleware sets it; nothing here ever stores or logs it.
@@ -348,8 +350,10 @@ def sniff_audio(audio: bytes) -> str:
     return "application/octet-stream"
 
 
-async def tts(text: str, speaker: str, model: str, *, attempts: int = 2) -> tuple[bytes, str]:
-    base: dict[str, Any] = {"text": text, "model": model, "speaker": speaker, "language_code": "en-IN"}
+async def tts(text: str, speaker: str, model: str, *, attempts: int = 2, language_code: str = "en-IN") -> tuple[bytes, str]:
+    base: dict[str, Any] = {
+        "text": text, "model": model, "speaker": speaker, "language_code": language_code,
+    }
     try:
         resp = await _send(
             "tts",
@@ -375,8 +379,8 @@ async def tts(text: str, speaker: str, model: str, *, attempts: int = 2) -> tupl
 # ---------------------------------------------------------------------------
 # Saaras — speech to text
 # ---------------------------------------------------------------------------
-async def stt(audio: bytes, filename: str, content_type: str | None, keyterms: list[str]) -> str:
-    fields: dict[str, Any] = {"model": settings.stt_model, "mode": "transcribe"}
+async def stt(audio: bytes, filename: str, content_type: str | None, keyterms: list[str], *, translate: bool = False) -> str:
+    fields: dict[str, Any] = {"model": settings.stt_model, "mode": "translate" if translate else "transcribe"}
     if keyterms:
         fields["keyterms"] = json.dumps(keyterms[:50])
     resp = await _send(
@@ -388,8 +392,44 @@ async def stt(audio: bytes, filename: str, content_type: str | None, keyterms: l
         timeout=settings.stt_timeout,
     )
     data = resp.json()
-    usage.log("stt", seconds=len(audio) / 16000, request_id=data.get("request_id"))
+    usage.log("stt", seconds=len(audio) / 16000, mode=fields["mode"], request_id=data.get("request_id"))
     return (data.get("transcript") or "").strip()
+
+
+# ---------------------------------------------------------------------------
+# Mayura — translation: the bridge that makes Sabha speak any language
+# ---------------------------------------------------------------------------
+async def translate(text: str, target: str, *, source: str = "auto") -> tuple[str, str]:
+    """Translate via Mayura. Returns (translated_text, detected_source_code).
+
+    `source="auto"` lets Mayura detect the language (a mayura:v1 feature); the
+    detection comes back in the response either way. Long inputs are split on
+    sentence boundaries and rejoined."""
+    text = (text or "").strip()
+    if not text:
+        return "", source
+    parts = split_for_pro(text, TRANSLATE_CHAR_LIMIT)
+    outs: list[str] = []
+    detected = source
+    for part in parts[:8]:
+        resp = await _send(
+            "translate",
+            "POST",
+            "/translate",
+            json_body={
+                "input": part,
+                "source_language_code": source,
+                "target_language_code": target,
+                "model": "mayura:v1",
+                "mode": "modern-colloquial",
+            },
+            timeout=settings.prism_timeout,
+            attempts=2,
+        )
+        data = resp.json()
+        outs.append(str(data.get("translated_text") or "").strip())
+        detected = str(data.get("source_language_code") or detected)
+    return " ".join(o for o in outs if o), detected
 
 
 # ---------------------------------------------------------------------------
@@ -411,7 +451,7 @@ async def check(service: str, call, **kwargs: Any) -> dict[str, Any]:
 async def health() -> dict[str, dict[str, Any]]:
     preferred = settings.tts_preferred
     pro_voice, flash_voice = "aparna_en_companion", "simran_en_customer"
-    llm, prism, flash, pro = await asyncio.gather(
+    llm, prism, flash, pro, xlate = await asyncio.gather(
         check("llm", chat_text, system="You reply with one word.", user="Say: ok", temperature=0.0, max_tokens=48, reasoning="none"),
         check(
             "prism",
@@ -423,5 +463,6 @@ async def health() -> dict[str, dict[str, Any]]:
         check("tts", tts, text="Hello from Sabha.", speaker=pro_voice, model=preferred, attempts=1)
         if preferred != "bulbul:v4-flash"
         else asyncio.sleep(0, result={"ok": True, "ms": 0, "note": "skipped"}),
+        check("translate", translate, text="Hello from Sabha.", target="hi-IN"),
     )
-    return {"llm": llm, "prism": prism, "tts_flash": flash, "tts_preferred": pro}
+    return {"llm": llm, "prism": prism, "tts_flash": flash, "tts_preferred": pro, "translate": xlate}

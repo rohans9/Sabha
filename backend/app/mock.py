@@ -319,3 +319,7 @@ def stt() -> str:
 async def health() -> dict[str, dict[str, Any]]:
     ok = {"ok": True, "ms": 0, "note": "mock"}
     return {"llm": ok, "prism": ok, "tts_flash": ok, "tts_preferred": ok}
+
+
+async def translate(text: str, target: str, *, source: str = "auto") -> tuple[str, str]:
+    return text, "en-IN"

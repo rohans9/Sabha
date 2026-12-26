@@ -25,6 +25,7 @@ from ..schemas import (
     ScoreRequest,
     SuggestRequest,
     TTSRequest,
+    TranslateRequest,
     TurnRequest,
     VerdictRequest,
 )
@@ -261,10 +262,25 @@ async def followup(req: FollowupRequest) -> dict[str, Any]:
     return {"turn": followed.turn.model_dump(), "wave": followed.wave.model_dump()}
 
 
+@router.post("/translate")
+async def translate(req: TranslateRequest) -> dict[str, Any]:
+    """Mayura bridge: detect + translate. The council debates in English
+    internally; this is how any language gets in and out. `speech` tells the
+    browser whether Bulbul can voice this language natively."""
+    if settings.mock:
+        return {"translated": req.text, "language": "en-IN", "speech": "native"}
+    translated, detected = await sarvam.translate(req.text, req.target, source=req.source)
+    return {
+        "translated": translated,
+        "language": detected,
+        "speech": "native" if voices.native_voice_for(detected, "female") else "display-only",
+    }
+
+
 # ---------------------------------------------------------------------------
 # Speech in and out
 # ---------------------------------------------------------------------------
-_TTS_CACHE: OrderedDict[tuple[str, str, str, str], tuple[bytes, str]] = OrderedDict()
+_TTS_CACHE: OrderedDict[tuple[str, str, str, str, str], tuple[bytes, str]] = OrderedDict()
 _TTS_CACHE_MAX = 240
 
 
@@ -273,14 +289,24 @@ async def tts(req: TTSRequest) -> Response:
     if settings.mock:
         audio, kind = mock.tts_audio()
         return Response(audio, media_type=kind, headers={"X-Sabha-Engine": "mock"})
+    language = (req.language or "en-IN").strip()
+    voice = voices.known_or_default(req.voice_id)
+    language_code = "en-IN"
+    if language not in ("", "en-IN"):
+        native = voices.native_voice_for(language, req.gender)
+        if native:
+            voice = native
+            language_code = language
+
     text = voices.for_speech(req.text)[:1200]
     if not text.strip():
         raise HTTPException(status_code=422, detail="Nothing to read aloud.")
-    voice = voices.known_or_default(req.voice_id)
+
+    chain = [settings.tts_fallback] if language in voices.FLASH_ONLY_LANGS else _engine_chain()
 
     last: SarvamError | None = None
-    for model in _engine_chain():
-        key = (model, voice, text, req.tone)
+    for model in chain:
+        key = (model, voice, text, req.tone, language_code)
         hit = _TTS_CACHE.get(key)
         if hit:
             _TTS_CACHE.move_to_end(key)
@@ -289,7 +315,9 @@ async def tts(req: TTSRequest) -> Response:
         scripts = voices.pro_scripts(text, req.tone) if is_pro else [voices.flash_script(text)]
         try:
             # Pro is slow, so it gets one attempt before we fall through to Flash.
-            parts = await asyncio.gather(*(sarvam.tts(script, voice, model, attempts=1 if is_pro else 2) for script in scripts))
+            parts = await asyncio.gather(
+                *(sarvam.tts(script, voice, model, attempts=1 if is_pro else 2, language_code=language_code) for script in scripts)
+            )
         except SarvamError as exc:
             last = exc
             # Only the server's own key teaches the gate anything lasting.
@@ -310,7 +338,10 @@ async def tts(req: TTSRequest) -> Response:
 async def stt(
     file: Annotated[UploadFile, File()],
     keyterms: Annotated[str | None, Form()] = None,
+    translate: Annotated[bool, Form()] = False,
 ) -> dict[str, Any]:
+    """Speech in. With `translate`, Saaras returns English text no matter what
+    language was spoken, so answers slot straight into the English pipeline."""
     audio = await file.read()
     if not audio:
         raise HTTPException(status_code=422, detail="The recording is empty.")
@@ -324,4 +355,9 @@ async def stt(
             terms = [str(k) for k in json.loads(keyterms) if k][:50]
         except ValueError:
             terms = []
-    return {"transcript": await sarvam.stt(audio, file.filename or "speech.webm", file.content_type, terms)}
+    try:
+        transcript = await sarvam.stt(audio, file.filename or "speech.webm", file.content_type, terms, translate=translate)
+    except SarvamError:
+        # Older Saaras deployments may not know translate mode.
+        transcript = await sarvam.stt(audio, file.filename or "speech.webm", file.content_type, terms)
+    return {"transcript": transcript}

@@ -28,7 +28,7 @@ export function Intros() {
                 {s.introIndex + 1}/{s.personas.length}
               </span>
             </div>
-            <p className="mt-2.5 text-[13px] leading-relaxed text-ink">{persona.intro}</p>
+            <p className="mt-2.5 text-[13px] leading-relaxed text-ink">{s.introLocalized[persona.id] ?? persona.intro}</p>
           </div>
         }
       />

@@ -72,8 +72,17 @@ Everything runs on Sarvam. Nothing else generates text, judgements, or speech.
 |---|---|
 | **Sarvam 105B** | Casts the council, writes every turn, the check-in, the verdict, follow-ups — streamed over SSE or strict JSON-schema |
 | **Sarvam Prism** | All judgements: per-member stance probabilities after every turn, delivery tone, and which sentence a reply answers — the whole table in **one** request per turn |
-| **Saaras v4** | Speech-in: dictate your dilemma or answer the check-in aloud |
+| **Saaras v4** | Speech-in: dictate your dilemma or answer the check-in aloud — in any language, translated to English on the way in |
 | **Bulbul v4 Pro** | Speech-out: each member speaks in an assigned voice, with tone tags from Prism (`<sad>`, `<shout>`, …) |
+| **Mayura / Sarvam Translate** | The all-language bridge: detects your language, hands the council an English dilemma, and translates every line back before display and speech |
+
+**Speak any language.** Write your dilemma in Hindi, Tamil, or anything Mayura
+detects — the council debates in English internally, and every intro, turn,
+check-in and the verdict comes back in *your* language, spoken by a native
+Bulbul voice (Hindi and Tamil are voiced today; other languages show
+translated on screen while the voice stays English). Voice answers are
+translated back to English on the way in, so the debate pipeline never
+changes.
 
 The voice chain degrades gracefully — v4 Pro → Bulbul Flash → text-only — so a
 slow or rate-limited TTS never stops the debate. The header always shows which

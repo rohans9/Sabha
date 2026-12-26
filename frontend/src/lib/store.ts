@@ -25,6 +25,8 @@ export interface Slot {
   speakerId: string | null;
   targetId: string | null;
   text: string;
+  /** The turn in the session's spoken language, once translated. */
+  localized: string | null;
   quote: string | null;
   tone: Tone;
   status: SlotStatus;
@@ -53,11 +55,23 @@ export interface SessionState {
   slots: Slot[];
   /** Index of the turn on screen; -1 before the first turn. */
   reveal: number;
+  /** The session's spoken language, detected from the dilemma. */
+  lang: string;
+  /** The dilemma translated to English — what the council debates internally. */
+  dilemmaEn: string;
+  /** Whether Bulbul can voice `lang` natively (else voice stays English). */
+  speechNative: boolean;
+  /** Intros in the session language, keyed by persona id. */
+  introLocalized: Record<string, string>;
   checkin: Checkin | null;
+  /** The check-in question and options in the session language. */
+  checkinLocalized: { question: string; options: { id: string; label: string }[] } | null;
   checkinState: CheckinState;
   answer: Answer | null;
-  ack: { turn: import('./types').Turn; wave: Wave } | null;
+  ack: { turn: import('./types').Turn; wave: Wave; localized?: string | null } | null;
   verdict: Verdict | null;
+  /** Verdict fields in the session language, when translated. */
+  verdictLocalized: Partial<Verdict> | null;
   verdictState: 'idle' | 'loading' | 'ready' | 'failed';
   followups: Followup[];
   followupBusy: boolean;
@@ -100,11 +114,17 @@ const fresh = () =>
     introAuto: false,
     slots: [] as Slot[],
     reveal: -1,
+    lang: 'en-IN',
+    dilemmaEn: '',
+    speechNative: true,
+    introLocalized: {},
     checkin: null as Checkin | null,
+    checkinLocalized: null,
     checkinState: 'idle' as CheckinState,
     answer: null as Answer | null,
     ack: null,
     verdict: null as Verdict | null,
+    verdictLocalized: null,
     verdictState: 'idle' as const,
     followups: [] as Followup[],
     followupBusy: false,
@@ -143,6 +163,7 @@ export const makeSlot = (id: string, phase: Phase, speakerId: string | null = nu
   speakerId,
   targetId: null,
   text: '',
+  localized: null,
   quote: null,
   tone: 'neutral',
   status: 'pending',
