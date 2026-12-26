@@ -78,13 +78,19 @@ Everything runs on Sarvam. Nothing else generates text, judgements, or speech.
 | **Bulbul v4 Pro** | Speech-out: each member speaks in an assigned voice, with tone tags from Prism (`<sad>`, `<shout>`, …) |
 | **Mayura / Sarvam Translate** | The all-language bridge: detects your language, hands the council an English dilemma, and translates every line back before display and speech |
 
-**Speak any language.** Write your dilemma in Hindi, Tamil, or anything Mayura
-detects — the council debates in English internally, and every intro, turn,
-check-in and the verdict comes back in *your* language, spoken by a native
-Bulbul voice (Hindi and Tamil are voiced today; other languages show
-translated on screen while the voice stays English). Voice answers are
+**Speak any language.** Write your dilemma in any of the twelve languages
+below — the council debates in English internally, and every intro, turn,
+check-in and the verdict comes back in *your* language. Voice answers are
 translated back to English on the way in, so the debate pipeline never
 changes.
+
+| Tier | Languages |
+|---|---|
+| **Understood · on-screen text** | English · हिन्दी Hindi · বাংলা Bangla · தமிழ் Tamil · తెలుగు Telugu · ಕನ್ನಡ Kannada · മലയാളം Malayalam · मराठी Marathi · ଓଡ଼ିଆ Odia · ਪੰਜਾਬੀ Punjabi · ગુજરાતી Gujarati · অসমীয়া Assamese |
+| **Spoken aloud natively** | English · हिन्दी Hindi · தமிழ் Tamil — more slot in as Bulbul voices are verified per language |
+
+Languages beyond the native-voice tier still get fully translated on screen;
+the spoken track stays English until a voice is cast for that language.
 
 The voice chain degrades gracefully — v4 Pro → Bulbul Flash → text-only — so a
 slow or rate-limited TTS never stops the debate. The header always shows which
