@@ -60,8 +60,8 @@ export function KeyPanel() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40" onClick={close} aria-hidden />
-      <div className="card animate-rise relative w-[min(460px,94vw)] rounded-2xl p-5">
+      <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={close} aria-hidden />
+      <div className="card-float animate-rise relative w-[min(460px,94vw)] rounded-3xl p-6">
         <button onClick={close} className="absolute right-3 top-3 rounded-full p-1.5 text-subtle hover:bg-sunken hover:text-ink" aria-label="Close">
           <X size={16} />
         </button>

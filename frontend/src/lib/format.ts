@@ -1,9 +1,26 @@
 /** Small pure helpers: colours, stance maths, shift detection. */
 import type { Option, Persona, Wave } from './types';
 
-/** Accent colours for members (chart lines, avatar backdrops). Distinct from the stance colours. */
-const PERSONA_COLORS = ['#3b4d7a', '#7a4260', '#2f5d62', '#a14e2e', '#b87a1e', '#53606e', '#5b6b3a'];
-const PERSONA_TINTS = ['#e9edf6', '#f4ecf1', '#e6f0f0', '#f8ece6', '#faf2e4', '#eef0f2', '#eef2e6'];
+/** Accent colours for members (chart lines, shift pills, transcript stripes).
+ * Uses adaptive CSS vars so lines pop with crisp contrast in both light and dark modes. */
+const PERSONA_COLORS = [
+  'var(--p0)',
+  'var(--p1)',
+  'var(--p2)',
+  'var(--p3)',
+  'var(--p4)',
+  'var(--p5)',
+  'var(--p6)',
+];
+const PERSONA_TINTS = [
+  'var(--pt0)',
+  'var(--pt1)',
+  'var(--pt2)',
+  'var(--pt3)',
+  'var(--pt4)',
+  'var(--pt5)',
+  'var(--pt6)',
+];
 
 export const personaColor = (index: number): string => PERSONA_COLORS[index % PERSONA_COLORS.length];
 export const personaTint = (index: number): string => PERSONA_TINTS[index % PERSONA_TINTS.length];

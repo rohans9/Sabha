@@ -1,26 +1,48 @@
-/** Intake: the sky, the सभा mark, and a frosted composer for the dilemma. */
-import { useRef, useState } from 'react';
-import { KeyRound, Mic, Square } from 'lucide-react';
+/** Intake: rotating multilingual sabha wordmark (Sarvam-style sans in English), one calm composer, quiet chips. */
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, KeyRound, Mic, Square } from 'lucide-react';
 import { assemble, toText } from '../lib/director';
 import { player } from '../lib/audio';
 import { useSession } from '../lib/store';
-import { Button, Dots, Spinner, TextArea } from '../components/ui';
+import { Dots, Spinner, TextArea } from '../components/ui';
 
 interface Rec {
   stop: () => void;
   result: Promise<Blob>;
 }
 
+const TITLES: { text: string; lang: string; font: string }[] = [
+  { text: 'sabha', lang: 'EN', font: '"Plus Jakarta Sans", sans-serif' },
+  { text: 'सभा', lang: 'HI', font: '"Noto Sans Devanagari", sans-serif' },
+  { text: 'சபை', lang: 'TA', font: '"Noto Sans Tamil", sans-serif' },
+  { text: 'సభ', lang: 'TE', font: '"Noto Sans Telugu", sans-serif' },
+  { text: 'ಸಭೆ', lang: 'KN', font: '"Noto Sans Kannada", sans-serif' },
+  { text: 'সভা', lang: 'BN', font: '"Noto Sans Bengali", sans-serif' },
+  { text: 'સભા', lang: 'GU', font: '"Noto Sans Gujarati", sans-serif' },
+  { text: 'സഭ', lang: 'ML', font: '"Noto Sans Malayalam", sans-serif' },
+];
+
 const STARTERS = [
-  'I have a chance to move to Japan for work I have wanted all my life, but my parents are aging and alone in Pune. Should I go?',
-  'Should I quit a stable ₹36 lakh job to build the startup idea I keep not starting?',
-  'My co-founder wants to sell the company now; I think we are two years from triple. Do I push to stay?',
-  'Should my parents sell the family home to fund my sibling’s treatment abroad?',
+  {
+    label: 'Move abroad',
+    prompt: 'I have a chance to move to Japan for work I have wanted all my life, but my parents are aging and alone in Pune. Should I go?',
+  },
+  {
+    label: 'Quit for a startup',
+    prompt: 'Should I quit a stable ₹36 lakh job to build the startup idea I keep not starting?',
+  },
+  {
+    label: 'Sell or hold',
+    prompt: 'My co-founder wants to sell the company now; I think we are two years from triple. Do I push to stay?',
+  },
+  {
+    label: 'Family home',
+    prompt: 'Should my parents sell the family home to fund my sibling’s treatment abroad?',
+  },
 ];
 
 export function Intake() {
   const dilemma = useSession((s) => s.dilemma);
-  const engine = useSession((s) => s.engine);
   const busy = useSession((s) => s.busy);
   const keyStatus = useSession((s) => s.keyStatus);
   const setState = useSession((s) => s.set);
@@ -28,11 +50,29 @@ export function Intake() {
   const [text, setText] = useState(dilemma);
   const [recording, setRecording] = useState(false);
   const [busyMic, setBusyMic] = useState(false);
+  const [titleIdx, setTitleIdx] = useState(0);
   const recorder = useRef<Rec | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setTitleIdx((i) => (i + 1) % TITLES.length);
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const currentTitle = TITLES[titleIdx];
+  const ready = text.trim().length >= 12 && !busy;
 
   const begin = () => {
+    if (!ready) return;
     player.unlock();
     void assemble(text);
+  };
+
+  const pickStarter = (prompt: string) => {
+    setText(prompt);
+    inputRef.current?.focus();
   };
 
   const startMic = async () => {
@@ -62,78 +102,126 @@ export function Intake() {
   };
 
   return (
-    <div className="intake-sky flex min-h-[calc(100dvh-3.5rem)] flex-col items-center px-4 pb-16 pt-10 sm:pt-16">
-      <div className="animate-rise flex flex-col items-center text-center">
-        <span className="font-deva text-[64px] font-semibold leading-none text-[color:var(--on-sky)] drop-shadow-sm sm:text-[76px]">सभा</span>
-        <h1 className="mt-5 max-w-[620px] font-display text-[30px] font-semibold leading-tight text-[color:var(--on-sky)] drop-shadow-sm sm:text-[40px]">
-          What are you torn between?
-        </h1>
-        <p className="mt-2.5 max-w-[480px] text-[14.5px] leading-relaxed text-[color:var(--on-sky)] opacity-85">
-          We’ll gather the right room and let them talk it out.
-        </p>
-      </div>
+    <div className="stage-bg flex min-h-[calc(100dvh-3.75rem)] flex-col items-center justify-center px-5 pb-16 pt-6">
+      <div className="animate-rise flex w-full max-w-[680px] flex-col items-center text-center">
+        {/* Multilingual cycling wordmark (Sarvam-style crisp lowercase geometric sans in English) */}
+        <div className="flex h-[96px] items-center justify-center sm:h-[116px]">
+          <div
+            key={currentTitle.lang}
+            className="animate-script-in relative inline-flex items-baseline gap-3"
+          >
+            <span
+              className={
+                currentTitle.lang === 'EN'
+                  ? 'text-[68px] font-semibold leading-none tracking-[-0.045em] text-ink sm:text-[84px]'
+                  : 'text-[64px] font-semibold leading-none text-ink sm:text-[78px]'
+              }
+              style={{ fontFamily: currentTitle.font }}
+            >
+              {currentTitle.text}
+            </span>
+            <span className="font-mono-num rounded-full border border-line bg-raised/70 px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] text-subtle">
+              {currentTitle.lang}
+            </span>
+          </div>
+        </div>
 
-      <div className="glass animate-rise mt-8 w-[min(640px,94vw)] rounded-3xl p-4 shadow-xl" style={{ animationDelay: '80ms' }}>
-        {keyNeeded && (
-          <div className="mb-3 flex items-center gap-2.5 rounded-xl border border-vermilion/40 bg-vermilion-soft/60 px-3 py-2.5">
-            <KeyRound size={15} className="shrink-0 text-vermilion-deep" />
-            <p className="flex-1 text-[12.5px] leading-snug text-ink">
-              This demo runs on <span className="font-semibold">your</span> Sarvam key — add it once, it stays in this browser and is never stored on the server.
-            </p>
-            <button onClick={() => setState({ keyPanel: true })} className="shrink-0 rounded-full bg-vermilion px-3 py-1.5 text-[12px] font-medium text-white hover:bg-vermilion-deep">
-              Add key
+        <h1 className="mt-2 font-display text-[34px] leading-[1.08] tracking-[-0.015em] text-ink sm:text-[42px]">
+          What are you <span className="italic text-vermilion">torn between?</span>
+        </h1>
+
+        <p className="mt-2 text-[14.5px] text-muted">
+          They argue, they concede, you decide.
+        </p>
+
+        {/* Single calm composer */}
+        <div className="card-float mt-7 w-full rounded-[24px] p-4 text-left sm:p-5">
+          {keyNeeded && (
+            <div className="mb-3 flex items-center gap-2.5 rounded-xl border border-vermilion/35 bg-vermilion-soft/70 px-3 py-2">
+              <KeyRound size={14} className="shrink-0 text-vermilion-deep" />
+              <p className="flex-1 text-[12.5px] text-ink">
+                Add your Sarvam key to start.
+              </p>
+              <button
+                onClick={() => setState({ keyPanel: true })}
+                className="shrink-0 cursor-pointer rounded-full bg-vermilion px-3 py-1 text-[12px] font-semibold text-white hover:bg-vermilion-deep"
+              >
+                Add key
+              </button>
+            </div>
+          )}
+
+          <TextArea
+            ref={inputRef}
+            rows={4}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && ready) {
+                event.preventDefault();
+                begin();
+              }
+            }}
+            placeholder="Describe your dilemma in a sentence or two…"
+            className="border-transparent bg-transparent px-1 py-1 text-[16px] leading-relaxed focus:border-transparent focus:ring-0"
+            maxLength={4000}
+          />
+
+          <div className="mt-3 flex items-center gap-2 border-t border-line pt-3">
+            <button
+              onClick={() => (recording ? stopMic() : void startMic())}
+              aria-label={recording ? 'Stop recording' : 'Speak your dilemma'}
+              title={recording ? 'Stop and transcribe' : 'Speak in any language'}
+              className={
+                recording
+                  ? 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-vermilion px-3.5 text-[12.5px] font-medium text-white'
+                  : 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-3 text-[12.5px] font-medium text-muted transition-colors hover:bg-sunken hover:text-ink'
+              }
+            >
+              {recording ? <Square size={12} /> : <Mic size={15} />}
+              {recording ? 'Stop' : busyMic ? <Spinner /> : 'Voice'}
+            </button>
+
+            {recording && (
+              <span className="flex items-center gap-1" aria-hidden>
+                {[0, 1, 2, 3].map((i) => (
+                  <span key={i} className="voice-bar text-vermilion" />
+                ))}
+              </span>
+            )}
+            {busyMic && <Dots className="text-subtle" />}
+
+            <button
+              onClick={begin}
+              disabled={!ready}
+              className="ml-auto inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-vermilion px-6 text-[13.5px] font-semibold text-white shadow-[var(--shadow-btn)] transition-all hover:bg-vermilion-deep disabled:pointer-events-none disabled:opacity-35"
+            >
+              Convene
+              <ArrowRight size={15} />
             </button>
           </div>
-        )}
-        <TextArea
-          rows={4}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Lay your dilemma on the table — a sentence or two is enough…"
-          className="border-transparent bg-transparent text-[15px] focus:ring-0"
-          maxLength={4000}
-        />
-        <div className="mt-2 flex items-center gap-2 border-t border-line pt-3">
-          <button
-            onClick={() => (recording ? stopMic() : void startMic())}
-            title={recording ? 'Stop and transcribe (Saaras)' : 'Speak your dilemma (Saaras)'}
-            className={recording
-              ? 'inline-flex h-9 items-center gap-2 rounded-full bg-vermilion px-3.5 text-[12.5px] font-medium text-white'
-              : 'inline-flex h-9 items-center gap-2 rounded-full border border-line px-3.5 text-[12.5px] font-medium text-muted hover:text-ink'}
-          >
-            {recording ? <Square size={13} /> : <Mic size={14} />}
-            {recording ? 'Stop' : busyMic ? <Spinner /> : 'Voice'}
-          </button>
-          {recording && <span className="flex items-center gap-1" aria-hidden>{[0, 1, 2, 3].map((i) => <span key={i} className="voice-bar text-vermilion" />)}</span>}
-          {busyMic && <Dots className="text-subtle" />}
-          <span className="ml-auto text-[11px] text-subtle tnum">{text.trim().length}/4000</span>
-          <Button onClick={begin} disabled={text.trim().length < 12 || busy} className="h-10">
-            Convene the council
-          </Button>
+        </div>
+
+        {/* Quiet starter chips */}
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {STARTERS.map((s) => {
+            const active = text.trim() === s.prompt.trim();
+            return (
+              <button
+                key={s.label}
+                onClick={() => pickStarter(s.prompt)}
+                className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium backdrop-blur-sm transition-all ${
+                  active
+                    ? 'border-vermilion/60 bg-vermilion-soft text-vermilion-deep'
+                    : 'border-line bg-raised/65 text-muted hover:border-line-strong hover:text-ink'
+                }`}
+              >
+                {s.label}
+              </button>
+            );
+          })}
         </div>
       </div>
-
-      <div className="animate-rise mt-4 flex max-w-[640px] flex-wrap justify-center gap-2" style={{ animationDelay: '160ms' }}>
-        {STARTERS.map((starter) => (
-          <button
-            key={starter}
-            onClick={() => setText(starter)}
-            className="rounded-full border border-line bg-raised/80 px-3 py-1.5 text-left text-[12px] leading-snug text-muted transition-colors hover:border-vermilion/50 hover:text-ink"
-          >
-            {starter.length > 74 ? `${starter.slice(0, 72)}…` : starter}
-          </button>
-        ))}
-      </div>
-
-      <p className="mt-8 text-center text-[11.5px] text-subtle" data-engine-line>
-        {keyNeeded
-          ? 'Bring your own Sarvam key — the council runs on it, in your browser only.'
-          : engine === 'mock'
-            ? 'Demo mode — the full flow with a scripted council, no credits spent.'
-            : engine === 'pro' || engine === 'flash'
-              ? 'Live on Sarvam: 105B reasons · Prism scores · Bulbul v4 speaks · Saaras listens.'
-              : 'Starting the council engine…'}
-      </p>
     </div>
   );
 }

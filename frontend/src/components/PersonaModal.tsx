@@ -133,8 +133,8 @@ export function PersonaModal({ open, onClose }: { open: boolean; onClose: () => 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
-      <div className="card animate-rise relative flex max-h-[88vh] w-[min(600px,94vw)] flex-col overflow-hidden rounded-2xl">
+      <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+      <div className="card-float animate-rise relative flex max-h-[88vh] w-[min(620px,94vw)] flex-col overflow-hidden rounded-3xl">
         <header className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <div>
             <h2 className="font-display text-[18px] font-semibold text-ink">The council, as you want it</h2>

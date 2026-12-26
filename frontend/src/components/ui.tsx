@@ -1,5 +1,5 @@
 /** Small shared UI primitives, so every view speaks the same visual language. */
-import type { ButtonHTMLAttributes, InputHTMLAttributes, TextareaHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ComponentPropsWithRef, InputHTMLAttributes, ReactNode } from 'react';
 import { twMerge } from './tw';
 
 export function Button({
@@ -9,10 +9,10 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'solid' | 'ghost' | 'line' }) {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-full text-[13.5px] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none select-none';
+    'inline-flex items-center justify-center gap-2 rounded-full text-[13.5px] font-medium transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none select-none cursor-pointer';
   const kinds = {
-    solid: 'bg-vermilion text-white hover:bg-vermilion-deep px-5 h-10',
-    line: 'border border-line-strong text-ink hover:bg-sunken px-4 h-9',
+    solid: 'bg-vermilion text-white hover:bg-vermilion-deep px-5 h-10 shadow-[var(--shadow-btn)]',
+    line: 'border border-line-strong bg-raised/70 text-ink hover:bg-sunken hover:border-ink-subtle/50 px-4 h-9',
     ghost: 'text-muted hover:text-ink hover:bg-sunken px-3 h-9',
   } as const;
   return (
@@ -26,7 +26,7 @@ export function TextInput({ className, ...rest }: InputHTMLAttributes<HTMLInputE
   return (
     <input
       className={twMerge(
-        'w-full rounded-xl border border-line bg-raised px-3.5 h-10 text-[14px] text-ink placeholder:text-subtle outline-none focus:border-vermilion/60 focus:ring-2 focus:ring-vermilion/15',
+        'w-full rounded-xl border border-line bg-raised px-3.5 h-10 text-[14px] text-ink placeholder:text-subtle outline-none transition-colors focus:border-vermilion/70 focus:ring-2 focus:ring-vermilion/15',
         className,
       )}
       {...rest}
@@ -34,11 +34,11 @@ export function TextInput({ className, ...rest }: InputHTMLAttributes<HTMLInputE
   );
 }
 
-export function TextArea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextArea({ className, ...rest }: ComponentPropsWithRef<'textarea'>) {
   return (
     <textarea
       className={twMerge(
-        'w-full rounded-xl border border-line bg-raised px-3.5 py-2.5 text-[14px] leading-relaxed text-ink placeholder:text-subtle outline-none resize-none focus:border-vermilion/60 focus:ring-2 focus:ring-vermilion/15',
+        'w-full rounded-xl border border-line bg-raised px-3.5 py-2.5 text-[14px] leading-relaxed text-ink placeholder:text-subtle outline-none resize-none transition-colors focus:border-vermilion/70 focus:ring-2 focus:ring-vermilion/15',
         className,
       )}
       {...rest}
@@ -46,14 +46,29 @@ export function TextArea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
   );
 }
 
-export function Toggle({ on, onClick, children, title }: { on: boolean; onClick: () => void; children: ReactNode; title?: string }) {
+export function Toggle({
+  on,
+  onClick,
+  children,
+  title,
+  className,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  title?: string;
+  className?: string;
+}) {
   return (
     <button
       title={title}
       onClick={onClick}
       className={twMerge(
-        'inline-flex items-center gap-1.5 h-8 rounded-full border px-3 text-[12.5px] font-medium transition-colors',
-        on ? 'border-vermilion/70 bg-vermilion-soft text-vermilion-deep' : 'border-line text-muted hover:text-ink',
+        'inline-flex items-center gap-1.5 h-8 rounded-full border px-3 text-[12.5px] font-medium transition-all duration-150 cursor-pointer',
+        on
+          ? 'border-vermilion/70 bg-vermilion-soft text-vermilion-deep shadow-xs'
+          : 'border-line bg-raised/60 text-muted hover:text-ink hover:border-line-strong',
+        className,
       )}
     >
       {children}
@@ -72,6 +87,19 @@ export function Tag({ children, color, className }: { children: ReactNode; color
   );
 }
 
+export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <kbd
+      className={twMerge(
+        'inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-line-strong bg-sunken/80 px-1.5 font-sans text-[10px] font-semibold text-subtle',
+        className,
+      )}
+    >
+      {children}
+    </kbd>
+  );
+}
+
 export function Spinner({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 20 20" className={twMerge('spin-slow', className)} width="16" height="16" aria-hidden>
@@ -85,9 +113,9 @@ export function Spinner({ className }: { className?: string }) {
 export function Dots({ className }: { className?: string }) {
   return (
     <span className={twMerge('animate-dots inline-flex items-center gap-1', className)} aria-hidden>
-      <span className="h-1 w-1 rounded-full bg-current" />
-      <span className="h-1 w-1 rounded-full bg-current" />
-      <span className="h-1 w-1 rounded-full bg-current" />
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
     </span>
   );
 }

@@ -3,18 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#FAF8F4" />
+    <meta name="theme-color" content="#18141f" />
     <meta name="description" content="Sabha seats a live AI council around your dilemma. They argue, they concede — every mind-change on the record — and you leave with next steps." />
-    <title>Sabha — they argue, they concede, you decide</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231A1816'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23FAF8F4' stroke-opacity='.35' stroke-width='1.2' stroke-dasharray='2.2 2'/%3E%3Cpath d='M16 6.5 A9.5 9.5 0 0 1 24.8 19.4' fill='none' stroke='%2348A58B' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M22.6 23.3 A9.5 9.5 0 0 1 8.6 21.6' fill='none' stroke='%23E6A942' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M7.3 17.6 A9.5 9.5 0 0 1 12.6 8.3' fill='none' stroke='%23F07358' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23C84B31'/%3E%3C/svg%3E" />
+    <title>sabha — they argue, they concede, you decide</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M27.5 6.5C27.5 5.1 26.4 4 25 4H12.5C7.25 4 3 8.25 3 13.5C3 14.9 4.1 16 5.5 16H11.5C12.9 16 14 14.9 14 13.5C14 11.84 15.34 10.5 17 10.5H25C26.4 10.5 27.5 9.4 27.5 8V6.5Z' fill='%2314151a'/%3E%3Cpath d='M4.5 25.5C4.5 26.9 5.6 28 7 28H19.5C24.75 28 29 23.75 29 18.5C29 17.1 27.9 16 26.5 16H20.5C19.1 16 18 17.1 18 18.5C18 20.16 16.66 21.5 15 21.5H7C5.6 21.5 4.5 22.6 4.5 24V25.5Z' fill='%2314151a' fill-opacity='.72'/%3E%3Cpath d='M16 11.2L20.8 16L16 20.8L11.2 16Z' fill='%23ff6342'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600;700&family=Noto+Sans+Gujarati:wght@500;600;700&family=Noto+Sans+Kannada:wght@500;600;700&family=Noto+Sans+Malayalam:wght@500;600;700&family=Noto+Sans+Tamil:wght@500;600;700&family=Noto+Sans+Telugu:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script>
-      // Apply the saved theme before first paint so there is no flash.
       try {
-        if (localStorage.getItem('sabha-theme') === 'dark') document.documentElement.classList.add('dark');
-      } catch (e) {}
+        var t = localStorage.getItem('sabha-theme');
+        if (t !== 'light') document.documentElement.classList.add('dark');
+      } catch (e) {
+        document.documentElement.classList.add('dark');
+      }
     </script>
   </head>
   <body>

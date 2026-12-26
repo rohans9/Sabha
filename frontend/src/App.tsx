@@ -1,6 +1,8 @@
 /** Sabha — they argue, they concede, you decide. */
 import { useEffect } from 'react';
 import { Header } from './components/Header';
+import { InteractiveField } from './components/InteractiveField';
+import { LivingCourtyard } from './components/LivingCourtyard';
 import { KeyPanel } from './components/KeyPanel';
 import { ErrorToast, TraceDrawer } from './components/TraceDrawer';
 import { api } from './lib/api';
@@ -67,14 +69,17 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <Header />
-      <main className="flex-1">
-        <Current />
-      </main>
-      <TraceDrawer />
-      <KeyPanel />
-      <ErrorToast />
+    <div className="relative flex min-h-dvh flex-col bg-bg">
+      {view === 'intake' ? <LivingCourtyard /> : <InteractiveField />}
+      <div className="relative z-10 flex min-h-dvh flex-col">
+        <Header />
+        <main className="flex-1">
+          <Current />
+        </main>
+        <TraceDrawer />
+        <KeyPanel />
+        <ErrorToast />
+      </div>
     </div>
   );
 }
