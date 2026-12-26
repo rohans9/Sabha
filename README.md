@@ -6,6 +6,8 @@
 Sarvam key once (it stays in your browser), and the council is yours. First visit after a quiet
 spell wakes the free server, so give it ~30–60 seconds.
 
+**Watch it in action:** [▶ 15-second demo](docs/demo.mp4) — a dilemma convened into a council, live.
+
 You bring a dilemma. Sabha assembles a council of 3–7 AI members around an oval
 table — each with a name, a stake, and a private condition for changing their
 mind. They introduce themselves in their own voices, argue by replying *to each
